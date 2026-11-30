@@ -144,9 +144,10 @@ describe('approved Home season contract', () => {
     expect(source).not.toContain('HomeSeasonReviewControls');
     expect(source).not.toContain('<SeasonReviewControls');
     const menu = fs.readFileSync(path.join(__dirname, '../src/screens/More/MoreDrawerContent.tsx'), 'utf8');
-    expect(menu).toContain('<SeasonReviewControls');
-    expect(menu).toContain('onChange={setReviewSeason}');
-    expect(menu).toContain('setSeasonOverride(nextSeason).catch(captureMonitoringException)');
+    expect(menu).toContain('<SeasonalAmbientBackground season={season}');
+    for (const control of ['SeasonReviewControls', 'UsbDeviceLayoutControls', 'PostRegistrationLoadingReview']) {
+      expect(menu).not.toContain(control);
+    }
     expect(source).not.toContain('SEASONAL_HOME_COPY');
     const header = source.slice(source.indexOf('const HomeHeaderSection'), source.indexOf('const HeroProfileAccordion'));
     expect(header).not.toContain('seasonalCopy');

@@ -17,16 +17,11 @@ import { isSecurityQaEnabled } from '../../services/securityQa/config';
 
 import AppTextInput from '../../app/ui/AppTextInput';
 import { useSeasonPreference } from '../../app/providers/SeasonPreferenceProvider';
-import { SeasonReviewControls } from '../../components/common/SeasonReviewControls';
-import UsbDeviceLayoutControls from '../DevTest/UsbDeviceLayoutControls';
-import PostRegistrationLoadingReview from '../Auth/PostRegistrationLoadingReview';
 import SupportDesignReview from '../Support/SupportDesignReview';
 import { isolatedReaderBuild } from '../SupportIsolation/readerBuild';
 import { createCustomerSupportClient } from '../../services/support/appReader';
 import type { PreviewSubscription } from '../Support/SubscriptionPreview';
 import type { PreviewPage } from '../Support/previewModel';
-import type { SeasonKey } from '../../theme/seasonal/season';
-import { captureMonitoringException } from '../../services/monitoring/sentry';
 import SeasonalAmbientBackground from '../../components/common/SeasonalAmbientBackground';
 import BlurCaptureExclusion from '../../components/common/BlurCaptureExclusion';
 import AppFontSettingsModal from '../../components/settings/AppFontSettingsModal';
@@ -678,13 +673,7 @@ export default function MoreDrawerContent({
   const navigation = useNavigation<Nav>();
   const insets = useSafeAreaInsets();
   const theme = useTheme();
-  const { season, setOverride: setSeasonOverride } = useSeasonPreference();
-  const setReviewSeason = useCallback(
-    (nextSeason: SeasonKey) => {
-      setSeasonOverride(nextSeason).catch(captureMonitoringException);
-    },
-    [setSeasonOverride],
-  );
+  const { season } = useSeasonPreference();
   const { mode: appFontMode } = useAppFontPreference();
   const nicknameRaw = useAuthStore(s => s.profile.nickname);
   const role = useAuthStore(s => s.profile.role ?? 'user');
@@ -1679,11 +1668,6 @@ export default function MoreDrawerContent({
           {isLoggedIn ? (
             <MoreMonthlyExpenseSummary onPress={openMonthlyExpenses} />
           ) : null}
-          {isLoggedIn ? (
-            <SeasonReviewControls season={season} onChange={setReviewSeason} />
-          ) : null}
-          {__DEV__ && isLoggedIn ? <UsbDeviceLayoutControls /> : null}
-          {__DEV__ ? <PostRegistrationLoadingReview petName={selectedPet?.name} /> : null}
           </View>}
           ListFooterComponent={MoreTeamContact}
         />
