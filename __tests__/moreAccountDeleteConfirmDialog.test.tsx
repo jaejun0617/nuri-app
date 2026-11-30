@@ -289,7 +289,7 @@ describe('More account deletion confirmation', () => {
     await TestRenderer.act(async () => renderer.unmount());
   });
 
-  it('keeps the temporary season accordion inside More without navigating or closing the menu', async () => {
+  it('does not expose the temporary season accordion in More', async () => {
     const close = jest.fn();
     let renderer!: TestRenderer.ReactTestRenderer;
     await TestRenderer.act(async () => {
@@ -301,21 +301,8 @@ describe('More account deletion confirmation', () => {
       await Promise.resolve();
     });
     const menu = renderer.root.findByType(FlatList);
-    const toggle = menu.find(node =>
-      node.props.testID === 'home-review-season-toggle' &&
-      typeof node.props.onPress === 'function',
-    );
-    expect(toggle.props.accessibilityState.expanded).toBe(false);
-    await TestRenderer.act(async () => toggle.props.onPress());
-    for (const season of ['spring', 'summer', 'autumn', 'winter']) {
-      await TestRenderer.act(async () => {
-        menu.find(node => node.props.testID === `home-review-season-${season}` &&
-          typeof node.props.onPress === 'function').props.onPress();
-      });
-    }
-    expect(mockSetSeasonOverride.mock.calls.map(call => call[0])).toEqual([
-      'spring', 'summer', 'autumn', 'winter',
-    ]);
+    expect(menu.findAllByProps({ testID: 'home-review-season-toggle' })).toHaveLength(0);
+    expect(mockSetSeasonOverride).not.toHaveBeenCalled();
     expect(close).not.toHaveBeenCalled();
     expect(mockNavigation.navigate).not.toHaveBeenCalled();
     expect(mockNavigation.reset).not.toHaveBeenCalled();
