@@ -1,0 +1,47 @@
+diff --git a/src/lib/helpers.ts b/src/lib/helpers.ts
+--- a/src/lib/helpers.ts
++++ b/src/lib/helpers.ts
+@@ -2,3 +2,4 @@
+ import { AuthInvalidJwtError } from './errors'
+-import { base64UrlToUint8Array, stringFromBase64URL } from './base64url'
++import { bytesToBase64URL, base64UrlToUint8Array, stringFromBase64URL } from './base64url'
++import { sha256 as portableSha256 } from '@noble/hashes/sha2.js'
+ import { JwtHeader, JwtPayload, SupportedStorage, User } from './types'
+@@ -289,6 +290,3 @@
+   if (!hasCryptoSupport) {
+-    console.warn(
+-      'WebCrypto API is not supported. Code challenge method will default to use plain instead of sha256.'
+-    )
+-    return verifier
++    return bytesToBase64URL(portableSha256(Uint8Array.from(verifier, c => c.charCodeAt(0))))
+   }
+diff --git a/dist/module/lib/helpers.js b/dist/module/lib/helpers.js
+--- a/dist/module/lib/helpers.js
++++ b/dist/module/lib/helpers.js
+@@ -2,3 +2,4 @@
+ import { AuthInvalidJwtError } from './errors';
+-import { base64UrlToUint8Array, stringFromBase64URL } from './base64url';
++import { bytesToBase64URL, base64UrlToUint8Array, stringFromBase64URL } from './base64url';
++import { sha256 as portableSha256 } from '@noble/hashes/sha2.js';
+ export function expiresAt(expiresIn) {
+@@ -229,4 +230,3 @@
+     if (!hasCryptoSupport) {
+-        console.warn('WebCrypto API is not supported. Code challenge method will default to use plain instead of sha256.');
+-        return verifier;
++        return bytesToBase64URL(portableSha256(Uint8Array.from(verifier, c => c.charCodeAt(0))));
+     }
+diff --git a/dist/main/lib/helpers.js b/dist/main/lib/helpers.js
+--- a/dist/main/lib/helpers.js
++++ b/dist/main/lib/helpers.js
+@@ -21,3 +21,4 @@
+ const errors_1 = require("./errors");
+-const base64url_1 = require("./base64url");
++const base64url_1 = require("./base64url");
++const { sha256: portableSha256 } = require("@noble/hashes/sha2.js");
+ function expiresAt(expiresIn) {
+@@ -256,4 +257,3 @@
+     if (!hasCryptoSupport) {
+-        console.warn('WebCrypto API is not supported. Code challenge method will default to use plain instead of sha256.');
+-        return verifier;
++        return (0, base64url_1.bytesToBase64URL)(portableSha256(Uint8Array.from(verifier, c => c.charCodeAt(0))));
+     }
