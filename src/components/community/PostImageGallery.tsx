@@ -20,7 +20,6 @@ const PostImage = memo(function PostImageBase({
   refreshUrl?: () => Promise<string | null>;
 }) {
   const theme = useTheme();
-  const [aspectRatio, setAspectRatio] = useState(1);
   const [uri, setUri] = useState(initialUri);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>(
     initialUri ? 'loading' : 'error',
@@ -53,7 +52,7 @@ const PostImage = memo(function PostImageBase({
     <View
       style={[
         styles.frame,
-        { aspectRatio, backgroundColor: theme.colors.surface },
+        { backgroundColor: theme.colors.surface },
       ]}
     >
       {uri ? <Image
@@ -69,8 +68,6 @@ const PostImage = memo(function PostImageBase({
             setStatus('error');
             return;
           }
-          // Fit the actual parent width and decoded image ratio, never a cropped slide.
-          setAspectRatio(ratio);
           setStatus('ready');
         }}
         onError={() => {
@@ -130,7 +127,8 @@ function PostImageGallery({
 
 const styles = StyleSheet.create({
   gallery: { gap: 8 },
-  frame: { width: '100%', borderRadius: 8, overflow: 'hidden' },
+  // Stored paths have no dimensions. Reserve space through loading, retry and decode.
+  frame: { width: '100%', aspectRatio: 1, borderRadius: 8, overflow: 'hidden' },
   image: { width: '100%', height: '100%' },
   overlay: {
     ...StyleSheet.absoluteFill,

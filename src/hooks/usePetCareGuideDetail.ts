@@ -6,7 +6,7 @@ import type { PetCareGuide } from '../services/guides/types';
 type UsePetCareGuideDetailState = {
   guide: PetCareGuide | null;
   loading: boolean;
-  error: string | null;
+  failed: boolean;
   refresh: () => Promise<void>;
 };
 
@@ -24,10 +24,10 @@ export function usePetCareGuideDetail(
 
   return {
     guide: query.data ?? null,
-    loading: query.isLoading,
-    error: query.error instanceof Error ? query.error.message : null,
+    loading: query.data == null && query.isFetching,
+    failed: query.isError,
     refresh: async () => {
-      await query.refetch();
+      await query.refetch({ cancelRefetch: false });
     },
   };
 }

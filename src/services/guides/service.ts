@@ -387,20 +387,15 @@ export async function getPetCareGuideById(
   const normalizedId = id.trim();
   if (!normalizedId) return null;
 
+  const seed = GUIDE_LOCAL_SEED_ALLOWED
+    ? PET_CARE_GUIDES.find(guide => guide.id === normalizedId && guide.isActive) ?? null
+    : null;
   try {
-    const remote = await fetchPublishedPetCareGuideDetail(normalizedId);
-    if (remote) return remote;
-  } catch {
-    // fallback below
+    return (await fetchPublishedPetCareGuideDetail(normalizedId)) ?? seed;
+  } catch (error) {
+    if (seed) return seed;
+    throw error;
   }
-
-  if (!GUIDE_LOCAL_SEED_ALLOWED) {
-    return null;
-  }
-
-  return (
-    PET_CARE_GUIDES.find(guide => guide.id === normalizedId && guide.isActive) ?? null
-  );
 }
 
 export async function recordPetCareGuideEvents(

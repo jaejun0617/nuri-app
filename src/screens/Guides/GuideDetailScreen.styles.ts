@@ -196,4 +196,13 @@ export const styles = StyleSheet.create({
     textAlign: 'center',
     lineHeight: 20,
   },
+  retryButton: {
+    minHeight: 48,
+    paddingHorizontal: 12,
+    justifyContent: 'center',
+  },
+  retryLabel: {
+    color: BRAND,
+    fontWeight: '900',
+  },
 });

@@ -81,8 +81,6 @@ describe('guide catalog source of truth', () => {
       },
     });
 
-    const result = await service.getPetCareGuideById('guide-common-water-routine');
-
-    expect(result).toBeNull();
+    await expect(service.getPetCareGuideById('guide-common-water-routine')).rejects.toThrow('remote-error');
   });
 });

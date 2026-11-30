@@ -24,7 +24,7 @@ jest.mock('../src/services/guides/service', () => ({ recordPetCareGuideEvents: j
 it('switches the fixed title at the measured edge in both directions and resets for a different guide', () => {
   jest.mocked(usePetCareGuideDetail).mockImplementation(id => ({
     guide: { ...PET_CARE_GUIDES[0], id, title: '긴 글 제목 ' + id },
-    loading: false, error: null, refresh: async () => {},
+    loading: false, failed: false, refresh: async () => {},
   }));
   const screen = () => <ThemeProvider theme={createTheme('light')}><GuideDetailScreen /></ThemeProvider>;
   let tree!: TestRenderer.ReactTestRenderer;

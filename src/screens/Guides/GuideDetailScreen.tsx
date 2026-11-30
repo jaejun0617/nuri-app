@@ -188,11 +188,16 @@ function GuideArticle({ guideId }: { guideId: string }) {
         <View style={styles.emptyCard}>
           <Feather name="alert-circle" size={28} color={petTheme.primary} />
           <AppText typographyRole="celebration" preset="unifiedTitle" style={styles.emptyTitle}>
-            가이드를 찾지 못했어요
+            {guideState.failed ? '가이드를 불러오지 못했어요' : '가이드를 찾지 못했어요'}
           </AppText>
           <AppText preset="unifiedBody" style={styles.emptyDesc}>
-            {guideState.error ?? '비활성화되었거나 더 이상 제공되지 않는 콘텐츠일 수 있어요.'}
+            {guideState.failed ? '잠시 후 다시 불러와 주세요.' : '비활성화되었거나 더 이상 제공되지 않는 콘텐츠일 수 있어요.'}
           </AppText>
+          {guideState.failed && (
+            <TouchableOpacity accessibilityRole="button" style={styles.retryButton} onPress={guideState.refresh}>
+              <AppText preset="unifiedMeta" style={styles.retryLabel}>다시 불러오기</AppText>
+            </TouchableOpacity>
+          )}
         </View>
       ) : (
         <ScrollView

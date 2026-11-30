@@ -38,20 +38,22 @@ test.each([
   [1600, 900],
   [900, 900],
 ])(
-  'post image retains full decoded ratio %s/%s without cropping',
+  'post image %s/%s fits without cropping or changing its reserved space',
   async (width, height) => {
     const tree = await render(
       <PostImageGallery imageUrls={['https://example.test/photo']} />,
     );
     let image = tree.root.findByType(Image);
+    const pendingFrame = StyleSheet.flatten(image.parent?.props.style);
     await act(async () =>
       image.props.onLoad({ nativeEvent: { source: { width, height } } }),
     );
     image = tree.root.findByType(Image);
     expect(image.props.resizeMode).toBe('contain');
+    expect(StyleSheet.flatten(image.parent?.props.style)).toEqual(pendingFrame);
     expect(StyleSheet.flatten(image.parent?.props.style)).toMatchObject({
       width: '100%',
-      aspectRatio: width / height,
+      aspectRatio: 1,
       borderRadius: 8,
     });
     expect(StyleSheet.flatten(image.props.style)).toMatchObject({

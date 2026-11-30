@@ -434,7 +434,8 @@ export async function fetchPublishedPetCareGuideDetail(
     .maybeSingle();
 
   if (error) throw error;
-  if (!data || !isGuideDetailRow(data)) return null;
+  if (data === null) return null;
+  if (!isGuideDetailRow(data)) throw new Error('GUIDE_DETAIL_INVALID_RESPONSE');
   return mapRowToGuide(data);
 }
 
