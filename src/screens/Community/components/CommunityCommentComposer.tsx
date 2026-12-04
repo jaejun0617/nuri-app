@@ -4,6 +4,7 @@ import { useTheme } from 'styled-components/native';
 
 import CtaButton, { CtaIcon } from '../../../app/ui/CtaButton';
 import AppText from '../../../app/ui/AppText';
+import { useResponsiveTypography } from '../../../app/providers/ResponsiveTypographyProvider';
 import AppTextInput from '../../../app/ui/AppTextInput';
 import type { CommunityComment } from '../../../types/community';
 import { styles } from '../CommunityDetailScreen.styles';
@@ -45,6 +46,7 @@ export default function CommunityCommentComposer({
   onNavigateToSignIn,
 }: Props) {
   const theme = useTheme();
+  const { readingScale } = useResponsiveTypography();
   const [draft, setDraft] = useState(initialDraft);
   const [restoredSelection, setRestoredSelection] = useState(initialSelection);
   const firstResetKeyRef = useRef(resetKey);
@@ -93,7 +95,7 @@ export default function CommunityCommentComposer({
                 >
                   {getCommunityReplyTargetMention(replyTarget.authorNickname)}
                 </AppText>
-                {replyTarget.parentCommentId ? '님에게 답글' : '님 댓글에 답글'}
+                {readingScale > 1 ? '님께 답글' : replyTarget.parentCommentId ? '님에게 답글' : '님 댓글에 답글'}
               </>
             ) : (
               '답글 대상을 확인할 수 없어요'

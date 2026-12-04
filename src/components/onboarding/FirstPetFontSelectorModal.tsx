@@ -15,6 +15,8 @@ import Feather from '../icons/NuriFeatherIcon';
 import { useTheme } from 'styled-components/native';
 
 import AppText from '../../app/ui/AppText';
+import AppTextSizeField from '../settings/AppTextSizeField';
+import type { AppTextScale } from '../../services/local/appTextSize';
 import { useOptionalSafeAreaInsets } from '../../hooks/useOptionalSafeAreaInsets';
 import { getResponsiveOverlayMaxHeight } from '../../services/app/responsiveLayout';
 import {
@@ -26,8 +28,10 @@ import {
 type Props = {
   visible: boolean;
   selectedMode: AppFontMode;
+  selectedScale: AppTextScale;
   saving: boolean;
   onSelect: (mode: AppFontMode) => void;
+  onSelectScale: (scale: AppTextScale) => void;
   onConfirm: () => void;
 };
 
@@ -39,8 +43,10 @@ const HELPER_BY_MODE: Record<AppFontMode, string> = {
 function FirstPetFontSelectorModalComponent({
   visible,
   selectedMode,
+  selectedScale,
   saving,
   onSelect,
+  onSelectScale,
   onConfirm,
 }: Props) {
   const theme = useTheme();
@@ -89,7 +95,7 @@ function FirstPetFontSelectorModalComponent({
               preset="unifiedTitle"
               style={[styles.title, { color: theme.colors.textPrimary }]}
             >
-              어떤 분위기의 NURI가 좋으세요?
+              어떤 글씨가 편하세요?
             </AppText>
             <AppText
               fontModeOverride={selectedMode}
@@ -99,10 +105,11 @@ function FirstPetFontSelectorModalComponent({
                 { color: theme.colors.textSecondary },
               ]}
             >
-              마음에 드는 글꼴을 선택해보세요.
+              편하게 읽을 글꼴과 글자 크기를 골라 주세요.
             </AppText>
           </View>
 
+          <AppTextSizeField value={selectedScale} disabled={saving} onSelect={onSelectScale} />
           <View style={styles.options}>
             {APP_FONT_MODES.map(mode => {
               const selected = selectedMode === mode;
@@ -174,13 +181,12 @@ function FirstPetFontSelectorModalComponent({
             preset="unifiedMicro"
             style={[styles.note, { color: theme.colors.textMuted }]}
           >
-            글꼴은 전체메뉴 &gt; 앱 서비스 설정에서 언제든 다시 변경할 수
-            있어요.
+            전체메뉴의 ‘글꼴과 글자 크기’에서 다시 바꿀 수 있어요.
           </AppText>
 
           <TouchableOpacity
             accessibilityRole="button"
-            accessibilityLabel={`${getAppFontModeLabel(selectedMode)}으로 시작`}
+            accessibilityLabel="이 설정으로 시작하기"
             accessibilityState={{ busy: saving, disabled: saving }}
             activeOpacity={0.9}
             disabled={saving}
@@ -200,7 +206,7 @@ function FirstPetFontSelectorModalComponent({
                 preset="unifiedLabel"
                 style={[styles.confirmLabel, { color: LAVENDER_CTA.text }]}
               >
-                이 글꼴로 시작하기
+                이 설정으로 시작하기
               </AppText>
             )}
           </TouchableOpacity>

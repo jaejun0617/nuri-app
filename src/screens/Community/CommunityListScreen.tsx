@@ -44,6 +44,7 @@ import NuriSemanticIcon from '../../components/icons/NuriSemanticIcon';
 import { useTheme } from 'styled-components/native';
 
 import AppText from '../../app/ui/AppText';
+import { useResponsiveTypography } from '../../app/providers/ResponsiveTypographyProvider';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import { MenuGlassSurface } from '../../components/common/MenuGlassSurface';
 import { useCommunityAuth } from '../../hooks/useCommunityAuth';
@@ -209,6 +210,8 @@ export default function CommunityListScreen() {
   const route = useRoute<Route>();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
+  const { readingScale } = useResponsiveTypography();
+  const wrapFilterBar = width / readingScale < 250;
   const createAppearance = resolveFloatingCreateAppearance(width, 'community');
   const theme = useTheme();
   const seasonal = PRODUCT_CTA;
@@ -470,10 +473,10 @@ export default function CommunityListScreen() {
         testID="community-list-panel"
         style={styles.categoryHeader}
       >
-        <View style={styles.filterBarRow}>
+        <View style={[styles.filterBarRow, wrapFilterBar && styles.filterBarWrapped]}>
           <ScrollView
             horizontal
-            style={styles.filterScroll}
+            style={wrapFilterBar ? styles.fullWidthFilters : styles.filterScroll}
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.categoryRow}
           >
@@ -591,6 +594,7 @@ export default function CommunityListScreen() {
     [
       activeFilter,
       activeCategory,
+      wrapFilterBar,
       handlePressCategory,
       handlePressFilter,
       isListBusy,

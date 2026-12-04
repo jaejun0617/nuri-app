@@ -1,4 +1,6 @@
 import { usePetDisplayName } from '../../hooks/usePetDisplayName';
+import { useTextSizePreference } from '../../app/providers/ResponsiveTypographyProvider';
+import AppTextSizeField from './AppTextSizeField';
 import { formatPetCopy } from '../../utils/petDisplayName';
 import React, { memo, useCallback, useState } from 'react';
 import {
@@ -44,6 +46,7 @@ function AppFontSettingsModalComponent({
   onClose,
 }: Props) {
   const petName = usePetDisplayName();
+  const sizePreference = useTextSizePreference();
   const theme = useTheme();
   const { height: windowHeight } = useWindowDimensions();
   const { mode, setMode } = useAppFontPreference();
@@ -96,24 +99,24 @@ function AppFontSettingsModalComponent({
           ]}
         >
           <View style={styles.header}>
-            <View>
+            <View style={styles.headerCopy}>
               <AppText
                 accessibilityRole="header"
                 preset="unifiedTitle"
                 style={[styles.title, { color: theme.colors.textPrimary }]}
               >
-                앱 글꼴
+                글꼴과 글자 크기
               </AppText>
               <AppText
                 preset="unifiedBody"
                 style={[styles.subtitle, { color: theme.colors.textSecondary }]}
               >
-                NURI에서 사용할 글꼴을 선택해 주세요.
+                누리에서 편하게 읽을 글씨를 골라 주세요.
               </AppText>
             </View>
             <TouchableOpacity
               accessibilityRole="button"
-              accessibilityLabel="앱 글꼴 설정 닫기"
+              accessibilityLabel="글꼴과 글자 크기 닫기"
               activeOpacity={0.85}
               hitSlop={{ top: 8, right: 8, bottom: 8, left: 8 }}
               onPress={onClose}
@@ -128,6 +131,15 @@ function AppFontSettingsModalComponent({
             contentContainerStyle={styles.sheetScrollContent}
             showsVerticalScrollIndicator={false}
           >
+          <AppTextSizeField
+            value={sizePreference.scale}
+            disabled={!sizePreference.ready}
+            onSelect={scale => sizePreference.select(scale).catch(error => {
+              captureMonitoringException(error);
+              showToast({ tone: 'error', title: '글자 크기를 변경하지 못했어요', message: '잠시 후 다시 시도해 주세요.' });
+            })}
+          />
+          <AppText preset="unifiedLabel">글꼴</AppText>
           <View style={styles.options}>
             {APP_FONT_MODES.map(optionMode => {
               const selected = optionMode === mode;
@@ -247,6 +259,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     gap: 16,
   },
+  headerCopy: { flex: 1, minWidth: 0 },
   title: { fontSize: 20, lineHeight: 26 },
   subtitle: { marginTop: 4, fontSize: 12, lineHeight: 18 },
   close: {

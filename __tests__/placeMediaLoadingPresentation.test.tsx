@@ -14,6 +14,10 @@ import type { LocationDiscoveryItem } from '../src/services/locationDiscovery/ty
 
 let mockRouteParams: { item?: AnimalHospitalPublicHospital } = {};
 let mockBottomInset = 24;
+let mockReadingScale = 1;
+jest.mock('../src/app/providers/ResponsiveTypographyProvider', () => ({
+  useResponsiveTypography: () => ({ readingScale: mockReadingScale }),
+}));
 let mockHospitalDiscoveryState: AnimalHospitalDiscoveryState;
 let mockRenderers: ReactTestRenderer.ReactTestRenderer[] = [];
 
@@ -290,10 +294,24 @@ function setHospitalDiscoveryState(
 
 describe('NURI-08 place media and initial loading', () => {
   beforeEach(() => {
+    mockReadingScale = 1;
     jest.clearAllMocks();
     mockRouteParams = {};
     mockRenderers = [];
     setHospitalDiscoveryState();
+  });
+
+  it.each([1, 1.5])('wraps identification fields at reading scale %s', async scale => {
+    mockReadingScale = scale;
+    const cards = await renderElement(<View>
+      <LocationDiscoveryCard item={walkItem} onPress={jest.fn()} layout="compact" />
+      <AnimalHospitalCard item={hospital} onOpenDetail={jest.fn()} />
+    </View>);
+    for (const label of [walkItem.name, walkItem.address, hospital.name, hospital.address]) {
+      const fields = cards.root.findAllByProps({ children: label });
+      expect(fields.length).toBeGreaterThan(0);
+      expect(fields[0].props.numberOfLines).toBe(scale === 1 ? 2 : undefined);
+    }
   });
 
   afterEach(async () => {

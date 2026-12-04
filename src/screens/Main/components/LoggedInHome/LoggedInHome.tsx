@@ -7,6 +7,7 @@ import { formatPetCopy } from '../../../../utils/petDisplayName';
 // - 최근 기록은 홈 전용 세로 프리뷰 섹션으로, 최신 3개만 압축 노출한다.
 
 import AppText from '../../../../app/ui/AppText';
+import { useResponsiveTypography } from '../../../../app/providers/ResponsiveTypographyProvider';
 import { FixedTypographyBoundary } from '../../../../app/providers/AppFontPreferenceProvider';
 import React, {
   useEffect,
@@ -1775,6 +1776,7 @@ export default function LoggedInHome() {
   // 0) navigation
   // ---------------------------------------------------------
   const insets = useSafeAreaInsets();
+  const separateAlarmNotice = useResponsiveTypography().readingScale >= 1.5;
   const fallbackTabBarHeight = useBottomTabBarHeight();
   const bottomTabBarHeight = useContext(ToolbarHeightContext) ?? fallbackTabBarHeight;
   const { height: windowHeight, width: windowWidth } = useWindowDimensions();
@@ -2889,9 +2891,10 @@ export default function LoggedInHome() {
               </Animated.View>
               <View pointerEvents="box-none" style={{ position: 'absolute', top: 0, left: 0, right: 0 }}>
                 {homeHeader}
-                {activeAlarmNotice}
+                {!separateAlarmNotice && activeAlarmNotice}
               </View>
             </View>
+            {separateAlarmNotice && activeAlarmNotice}
             <Animated.View testID="home-hero-info-transition" style={petSwitchTransition.contentStyle}>
               <HomeHeroInfoPanel
                 colors={heroColors}

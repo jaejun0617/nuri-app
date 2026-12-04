@@ -1471,7 +1471,7 @@ export default function MoreDrawerContent({
     () => [
       {
         key: 'app-font',
-        label: '앱 글꼴',
+        label: '글꼴과 글자 크기',
         valueLabel: getAppFontModeLabel(appFontMode),
         icon: 'type',
         onPress: () => setFontSettingsModalVisible(true),

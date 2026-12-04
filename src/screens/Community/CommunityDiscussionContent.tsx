@@ -1516,6 +1516,7 @@ export default function CommunityDiscussionContent({
       <CommentThreadItem
         session={session}
         preview={mode === 'post'}
+        anchorReplyBody={mode === 'comments' && !notificationCommentId && readingScale > 1}
         previewReplyIds={discussion.previewReplyIds[commentId]}
         commentId={commentId}
         repliesExpanded={areCommunityRepliesExpanded(
@@ -1548,6 +1549,8 @@ export default function CommunityDiscussionContent({
       theme.colors.textSecondary,
       post?.authorId,
       mode,
+      notificationCommentId,
+      readingScale,
       session,
       discussion.previewReplyIds,
     ],
@@ -1653,9 +1656,10 @@ export default function CommunityDiscussionContent({
           automaticallyAdjustKeyboardInsets={false}
           showsVerticalScrollIndicator={false}
           onLayout={({ nativeEvent: { layout: { height } } }) => {
-            const shrank = height < listHeightRef.current;
+            const changed = height !== listHeightRef.current;
             listHeightRef.current = height;
-            if (isFocused && shrank) revealReplyInViewport();
+            // Removing the reading subtitle can grow the viewport after the IME is shown.
+            if (isFocused && changed) revealReplyInViewport();
           }}
           onScrollBeginDrag={() => {
             cancelPendingNavigationScroll();

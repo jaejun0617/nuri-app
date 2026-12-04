@@ -922,7 +922,7 @@ describe('More account deletion confirmation', () => {
       expect(renderer.root.findAllByProps({ testID: 'more-settings-shortcut' })).toHaveLength(0);
       expect(renderer.root.findByProps({ testID: 'more-settings-section' }).props.items).toEqual(
         expect.arrayContaining([
-          expect.objectContaining({ key: 'app-font', label: '앱 글꼴', onPress: expect.any(Function) }),
+          expect.objectContaining({ key: 'app-font', label: '글꼴과 글자 크기', onPress: expect.any(Function) }),
           expect.objectContaining({ key: 'notification', label: '알림 설정', onPress: expect.any(Function) }),
           expect.objectContaining({ key: 'user-notifications', label: '알림함', onPress: expect.any(Function) }),
         ]),

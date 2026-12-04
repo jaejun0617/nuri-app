@@ -4,6 +4,7 @@ import { TouchableOpacity, View } from 'react-native';
 import Feather from '../icons/NuriFeatherIcon';
 
 import AppText from '../../app/ui/AppText';
+import { useResponsiveTypography } from '../../app/providers/ResponsiveTypographyProvider';
 import type { LocationDiscoveryItem } from '../../services/locationDiscovery/types';
 import WalkingTravelMetaRow from './WalkingTravelMetaRow';
 import { styles } from './LocationDiscovery.styles';
@@ -29,6 +30,7 @@ function LocationDiscoveryCard({
   selected = false,
   layout = 'default',
 }: Props) {
+  const identityLines = useResponsiveTypography().readingScale > 1 ? undefined : 2;
   const compact = layout === 'compact';
   const handleCardPress = () => {
     if (compact && selected && onPressDetail) {
@@ -68,7 +70,7 @@ function LocationDiscoveryCard({
               <AppText
                 preset="unifiedTitle"
                 style={styles.cardTitle}
-                numberOfLines={2}
+                numberOfLines={identityLines}
               >
                 {item.name}
               </AppText>
@@ -77,7 +79,7 @@ function LocationDiscoveryCard({
                   <AppText
                     preset="unifiedMeta"
                     style={styles.cardMetaText}
-                    numberOfLines={2}
+                    numberOfLines={identityLines}
                   >
                     {item.address}
                   </AppText>
@@ -98,7 +100,7 @@ function LocationDiscoveryCard({
               <AppText
                 preset="unifiedMeta"
                 style={styles.cardMetaText}
-                numberOfLines={2}
+                numberOfLines={identityLines}
               >
                 {item.address}
               </AppText>

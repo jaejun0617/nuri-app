@@ -4,7 +4,7 @@ import AppText from '../../app/ui/AppText';
 import { APP_HEADER } from './headerAppearance';
 
 type Props = ViewProps & {
-  subtitle: string;
+  subtitle: string | null;
   horizontalInset?: number;
   topInset?: number;
   background?: React.ReactNode;
@@ -18,7 +18,7 @@ export function AppHeaderLayout({
     <View {...props} style={[style, styles.root, { paddingHorizontal: horizontalInset }, topInset !== undefined && { paddingTop: topInset + APP_HEADER.topGap }]}>
       {background}
       <View style={styles.row}>{children}</View>
-      <HeaderSubtitle>{subtitle}</HeaderSubtitle>
+      {subtitle !== null && <HeaderSubtitle>{subtitle}</HeaderSubtitle>}
     </View>
   );
 }

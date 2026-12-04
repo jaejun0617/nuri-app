@@ -2,6 +2,7 @@ import React, { memo, useMemo } from 'react';
 import { TouchableOpacity, View } from 'react-native';
 
 import AppText from '../../app/ui/AppText';
+import { useResponsiveTypography } from '../../app/providers/ResponsiveTypographyProvider';
 import { buildAnimalHospitalCardViewModel } from '../../domains/animalHospital/presentation';
 import type { AnimalHospitalPublicHospital } from '../../domains/animalHospital/types';
 import WalkingTravelMetaRow from '../locationDiscovery/WalkingTravelMetaRow';
@@ -18,6 +19,7 @@ function AnimalHospitalCard({ item, onOpenDetail }: Props) {
     () => buildAnimalHospitalCardViewModel(item),
     [item],
   );
+  const identityLines = useResponsiveTypography().readingScale > 1 ? undefined : 2;
   const operatingBadge = item.operatingBadge;
   const operatingBadgeStyle =
     operatingBadge?.kind === 'open24'
@@ -74,14 +76,14 @@ function AnimalHospitalCard({ item, onOpenDetail }: Props) {
               <AppText
                 preset="unifiedTitle"
                 style={styles.cardTitle}
-                numberOfLines={2}
+                numberOfLines={identityLines}
               >
                 {viewModel.title}
               </AppText>
               <AppText
                 preset="unifiedMeta"
                 style={styles.cardMetaText}
-                numberOfLines={2}
+                numberOfLines={identityLines}
               >
                 {viewModel.address}
               </AppText>

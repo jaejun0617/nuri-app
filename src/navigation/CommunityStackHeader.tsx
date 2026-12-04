@@ -5,8 +5,10 @@ import { StyleSheet, View } from 'react-native';
 import type { NativeStackHeaderProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from 'styled-components/native';
+import { useKeyboardState } from 'react-native-keyboard-controller';
 
 import AppText from '../app/ui/AppText';
+import { useResponsiveTypography } from '../app/providers/ResponsiveTypographyProvider';
 
 export default function CommunityStackHeader({
   back,
@@ -15,6 +17,9 @@ export default function CommunityStackHeader({
 }: Pick<NativeStackHeaderProps, 'back' | 'options' | 'route'>) {
   const insets = useSafeAreaInsets();
   const theme = useTheme();
+  const { readingScale } = useResponsiveTypography();
+  const keyboardVisible = useKeyboardState(state => state.isVisible);
+  const compactReplyHeader = route.name === 'CommunityComments' && readingScale > 1 && keyboardVisible;
   const headerTopInset = Math.max(insets.top, 12);
   const headerColor = options.headerTintColor ?? theme.colors.textPrimary;
   const headerBackground = options.headerBackground?.();
@@ -36,7 +41,7 @@ export default function CommunityStackHeader({
   return (
     <AppHeaderLayout
       background={headerBackground ? <View pointerEvents="none" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={StyleSheet.absoluteFill}>{headerBackground}</View> : null}
-      subtitle={route.name === 'CommunityCreate' ? '나누고 싶은 이야기를 남겨요' : route.name === 'CommunityEdit' ? '나눴던 이야기를 다시 정리해요' : route.name === 'CommunityBlockedUsers' ? '내가 차단한 사용자를 확인해요' : route.name === 'CommunityComments' ? '이야기에 이어진 댓글을 살펴봐요' : '함께 돌보는 일상의 이야기를 나눠요'}
+      subtitle={compactReplyHeader ? null : route.name === 'CommunityCreate' ? '나누고 싶은 이야기를 남겨요' : route.name === 'CommunityEdit' ? '나눴던 이야기를 다시 정리해요' : route.name === 'CommunityBlockedUsers' ? '내가 차단한 사용자를 확인해요' : route.name === 'CommunityComments' ? '이야기에 이어진 댓글을 살펴봐요' : '함께 돌보는 일상의 이야기를 나눠요'}
       style={[
         styles.header,
         {

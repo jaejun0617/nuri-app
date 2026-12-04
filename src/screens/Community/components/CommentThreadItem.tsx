@@ -30,6 +30,7 @@ const EMPTY_COMMENT = null;
 type Props = {
   session?: DiscussionSession;
   preview?: boolean;
+  anchorReplyBody?: boolean;
   previewReplyIds?: ReadonlyArray<string>;
   commentId: string;
   repliesExpanded: boolean;
@@ -57,6 +58,7 @@ function isBestCommentLikeEligible(
 function CommentThreadItemBase({
   session,
   preview = false,
+  anchorReplyBody = false,
   previewReplyIds = EMPTY_REPLY_IDS,
   commentId,
   repliesExpanded,
@@ -118,8 +120,8 @@ function CommentThreadItemBase({
       ]}
     >
       <View
-        collapsable={!isHighlighted}
-        ref={isHighlighted ? onTargetReady : undefined}
+        collapsable={!isHighlighted || anchorReplyBody}
+        ref={isHighlighted && !anchorReplyBody ? onTargetReady : undefined}
         style={styles.commentRootContent}
       >
         <View style={styles.commentRow}>
@@ -235,6 +237,8 @@ function CommentThreadItemBase({
               </View>
 
               <View
+                collapsable={!isHighlighted || !anchorReplyBody}
+                ref={isHighlighted && anchorReplyBody ? onTargetReady : undefined}
                 style={[
                   styles.commentBubble,
                   {

@@ -113,6 +113,8 @@ export const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: '#E6E8F0',
   },
+  filterBarWrapped: { flexWrap: 'wrap', justifyContent: 'flex-end' },
+  fullWidthFilters: { width: '100%', flexGrow: 0, flexShrink: 0 },
   secondaryCategoryRow: {
     minHeight: 52,
     flexDirection: 'row',

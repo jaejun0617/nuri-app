@@ -69,6 +69,7 @@ import {
   PET_MEMORIAL_OPTIONS,
   type PetMemorialChoice,
 } from '../../services/pets/memorial';
+import { PetDateColumn, PetDateRow } from './PetDateFields';
 import {
   buildPetSpeciesSelection,
   deriveRepresentativeSpeciesKey,
@@ -1065,8 +1066,8 @@ export default function PetProfileEditScreen() {
             </AppText>
           </View>
 
-          <View style={styles.row}>
-            <View style={styles.col}>
+          <PetDateRow>
+            <PetDateColumn>
               <AppText
                 preset="unifiedMeta"
                 style={[styles.label, seasonalStyles.secondaryText]}
@@ -1095,9 +1096,9 @@ export default function PetProfileEditScreen() {
                   color={profileEditVisual.palette.neutralIconColor}
                 />
               </TouchableOpacity>
-            </View>
+            </PetDateColumn>
 
-            <View style={styles.col}>
+            <PetDateColumn>
               <AppText
                 preset="unifiedMeta"
                 style={[styles.label, seasonalStyles.secondaryText]}
@@ -1126,8 +1127,8 @@ export default function PetProfileEditScreen() {
                   color={profileEditVisual.palette.neutralIconColor}
                 />
               </TouchableOpacity>
-            </View>
-          </View>
+            </PetDateColumn>
+          </PetDateRow>
 
           <View style={styles.fieldBlock}>
             <AppText

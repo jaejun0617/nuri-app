@@ -13,6 +13,7 @@ import { createTheme } from '../src/app/theme/theme';
 import PetCreateScreen from '../src/screens/Pets/PetCreateScreen';
 import { loadPetCreateDraft } from '../src/services/local/onboardingDraft';
 import { useAppFontPreference } from '../src/app/providers/AppFontPreferenceProvider';
+import { useTextSizePreference } from '../src/app/providers/ResponsiveTypographyProvider';
 import AppFontSettingsModal from '../src/components/settings/AppFontSettingsModal';
 import FirstPetFontSelectorModal from '../src/components/onboarding/FirstPetFontSelectorModal';
 
@@ -33,12 +34,12 @@ jest.mock('../src/app/ui/AppTextInput', () => {
 });
 jest.mock('@react-navigation/native', () => ({
   useNavigation: () => ({
-    getState: () => ({ routes: [{ name: 'AppTabs' }, { key: 'create' }] }),
+    getState: () => ({ routes: [{ name: mockFirstPet ? 'NicknameSetup' : 'AppTabs' }, { key: 'create' }] }),
     canGoBack: () => true,
     goBack: jest.fn(),
     reset: jest.fn(),
   }),
-  useRoute: () => ({ key: 'create', params: { from: 'header_plus' } }),
+  useRoute: () => ({ key: 'create', params: { from: mockFirstPet ? 'auto' : 'header_plus' } }),
   useFocusEffect: jest.fn(),
 }));
 jest.mock('react-native-safe-area-context', () => ({
@@ -92,6 +93,11 @@ jest.mock('../src/services/local/onboardingDraft', () => ({
 }));
 
 const mockFocus = jest.fn();
+let mockFirstPet = false;
+jest.mock('../src/app/providers/ResponsiveTypographyProvider', () => ({
+  ...jest.requireActual('../src/app/providers/ResponsiveTypographyProvider'),
+  useTextSizePreference: jest.fn(),
+}));
 const mockAuthState = { session: { user: { id: 'qa-owner' } } };
 const mockScrollTo = jest.fn();
 const mockIsFocused = jest.fn(() => true);
@@ -131,6 +137,8 @@ async function goToDetails(renderer: TestRenderer.ReactTestRenderer) {
 describe('pet registration interactions', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockFirstPet = false;
+    jest.mocked(useTextSizePreference).mockReturnValue({ ready: true, scale: 1, select: jest.fn() });
     jest.mocked(loadPetCreateDraft).mockResolvedValue(null);
     jest.mocked(useAppFontPreference).mockReturnValue(fontPreference);
     mockIsFocused.mockReturnValue(true);
@@ -150,6 +158,41 @@ describe('pet registration interactions', () => {
   });
 
   afterEach(() => jest.restoreAllMocks());
+
+  it('retains the first-pet size choice on save failure and finishes once on retry', async () => {
+    mockFirstPet = true;
+    jest.mocked(useAppFontPreference).mockReturnValue({ ...fontPreference, hasStoredPreference: false });
+    const select = jest.fn<Promise<void>, [1 | 1.5]>()
+      .mockRejectedValueOnce(new Error('storage unavailable')).mockResolvedValue(undefined);
+    jest.mocked(useTextSizePreference).mockReturnValue({ ready: true, scale: 1, select });
+    const renderer = await renderScreen();
+    const chooser = () => renderer.root.findByType(FirstPetFontSelectorModal).props;
+    expect(chooser()).toMatchObject({ visible: true, selectedScale: 1 });
+    await act(async () => chooser().onSelectScale(1.5));
+    expect(select).not.toHaveBeenCalled();
+    await act(async () => chooser().onConfirm());
+    expect(chooser()).toMatchObject({ visible: true, selectedScale: 1.5, saving: false });
+    expect(fontPreference.setMode).not.toHaveBeenCalled();
+    await act(async () => { chooser().onConfirm(); chooser().onConfirm(); });
+    expect(select.mock.calls).toEqual([[1.5], [1.5]]);
+    expect(fontPreference.setMode).toHaveBeenCalledTimes(1);
+    expect(createPet).not.toHaveBeenCalled();
+    await act(async () => renderer.unmount());
+  });
+
+  it('keeps an already selected large size when the first-pet choice is confirmed unchanged', async () => {
+    mockFirstPet = true;
+    jest.mocked(useAppFontPreference).mockReturnValue({ ...fontPreference, hasStoredPreference: false });
+    const select = jest.fn();
+    jest.mocked(useTextSizePreference).mockReturnValue({ ready: true, scale: 1.5, select });
+    const renderer = await renderScreen();
+    const chooser = renderer.root.findByType(FirstPetFontSelectorModal);
+    expect(chooser.props.selectedScale).toBe(1.5);
+    await act(async () => chooser.props.onConfirm());
+    expect(select).not.toHaveBeenCalled();
+    expect(fontPreference.setMode).toHaveBeenCalledTimes(1);
+    await act(async () => renderer.unmount());
+  });
 
   it('centers the photo instruction across the circle instead of shrink-wrapping the label', async () => {
     const renderer = await renderScreen();
@@ -258,11 +301,11 @@ describe('pet registration interactions', () => {
       );
       if (!action) throw new Error('Font settings action missing');
       const field = renderer.root.findByProps({ testID: 'pet-create-font-field' });
-      expect(field.findAll(child => child.props.children === '앱 글꼴')).not.toHaveLength(0);
+      expect(field.findAll(child => child.props.children === '글꼴과 글자 크기')).not.toHaveLength(0);
       expect(field.findByProps({ testID: 'pet-create-font-settings' })).toBe(action);
-      expect(action.props.accessibilityLabel).toBe('앱 글꼴 선택');
+      expect(action.props.accessibilityLabel).toBe('글꼴과 글자 크기 선택');
       expect(action.props.disabled).toBe(false);
-      expect(action.props.accessibilityValue.text).toBe('귀염발랄체');
+      expect(action.props.accessibilityValue.text).toBe('귀염발랄체 · 기본');
       await act(async () => action.props.onPress());
       const modal = renderer.root.findByType(AppFontSettingsModal);
       expect(modal.props.visible).toBe(true);

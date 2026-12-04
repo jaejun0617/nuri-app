@@ -211,7 +211,7 @@ export default function ScheduleCreateScreen() {
     >
       <SeasonalFormBackground uniform />
       <AppHeaderLayout subtitle="아이와의 다음 일정을 준비해요" style={[styles.header, { paddingTop: headerTopInset + 4 }]}>
-        <View style={styles.headerSideSlot}>
+        <View style={[styles.headerSideSlot, readingScale > 1 && styles.wideHeaderAction]}>
           <TouchableOpacity
             activeOpacity={0.88}
             style={styles.headerBackButton}
@@ -230,7 +230,7 @@ export default function ScheduleCreateScreen() {
           일정 추가
         </AppText>
 
-        <View style={[styles.headerSideSlot, styles.headerSideSlotRight]}>
+        <View style={[styles.headerSideSlot, styles.headerSideSlotRight, readingScale > 1 && styles.wideHeaderAction]}>
           <HeaderTextActionButton
             role="primarySubtle"
             loading={saving}
@@ -271,8 +271,8 @@ export default function ScheduleCreateScreen() {
             style={styles.input}
           />
 
-          <View style={styles.timeRow}>
-            <View style={styles.timeCol}>
+          <View style={[styles.timeRow, readingScale > 1 && styles.stackedTimeRow]}>
+            <View style={readingScale > 1 ? undefined : styles.timeCol}>
               <AppText preset="unifiedMeta" style={styles.label}>
                 일시
               </AppText>
@@ -303,6 +303,7 @@ export default function ScheduleCreateScreen() {
               activeOpacity={0.9}
               style={[
                 styles.allDayChip,
+                readingScale > 1 && styles.separateDayChip,
                 allDay ? styles.allDayChipActive : null,
                 allDay
                   ? {

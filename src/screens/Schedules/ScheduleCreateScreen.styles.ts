@@ -125,6 +125,9 @@ export const styles = StyleSheet.create({
     alignItems: 'flex-end',
     gap: 10,
   },
+  stackedTimeRow: { flexDirection: 'column', alignItems: 'stretch' },
+  separateDayChip: { alignSelf: 'flex-start' },
+  wideHeaderAction: { width: 76 },
   timeCol: {
     flex: 1,
   },

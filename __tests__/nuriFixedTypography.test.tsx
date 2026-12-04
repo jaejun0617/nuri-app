@@ -11,6 +11,8 @@ import { HomeSectionHeader } from '../src/components/home/HomeSectionHeader';
 
 let mockWidth = 320;
 let mockScale = 1;
+let mockAppScale = 1;
+jest.mock('../src/services/local/appTextSize', () => ({loadAppTextScale: async () => mockAppScale, saveAppTextScale: jest.fn()}));
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
   default: () => ({ width: mockWidth, height: 693, fontScale: mockScale, scale: 3 }),
@@ -21,7 +23,8 @@ jest.mock('react-native-safe-area-context', () => ({
 
 afterEach(() => jest.restoreAllMocks());
 
-it.each([320, 360, 384, 412])('keeps the default size and only applies pilot reading sizes at %s dp', async width => {
+it.each([320, 360, 384, 412])('uses only the app reading scale at %s dp', async width => {
+  mockAppScale = 1;
   jest.replaceProperty(Platform, 'OS', 'android');
   mockWidth = width;
   const theme = createTheme('light');
@@ -52,10 +55,11 @@ it.each([320, 360, 384, 412])('keeps the default size and only applies pilot rea
   expect(baseline.map(item => item.id)).toEqual(['preset', 'toolbar', 'plain', 'preset-input', 'plain-input']);
   expect(baseline.every(item => item.scaling === false)).toBe(true);
   expect(baseline[2].style.fontSize).toBe(width === 320 ? 18 : width === 360 ? 19 : 20);
-  for (const [systemScale, pilotScale] of [[0.8, 1], [1.08, 1], [1.15, 1], [1.5, 1.2], [2, 1.5]]) {
+  for (const [systemScale, scale] of [[0.8, 1], [2, 1], [1, 1.5], [2, 1.5], [1, 2], [2, 2]]) {
     mockScale = systemScale;
-    await act(async () => renderer.update(tree()));
-    const scale = width === 320 ? pilotScale : 1;
+    mockAppScale = scale;
+    await act(async () => renderer.unmount());
+    await act(async () => { renderer = Renderer.create(tree()); });
     const title = renderer.root.findAllByType(Text).find(node => node.props.testID === 'preset');
     expect(title?.props.numberOfLines).toBe(scale > 1 ? 1 : undefined);
     expect(title?.props.adjustsFontSizeToFit).toBe(scale > 1 ? true : undefined);
@@ -78,6 +82,7 @@ it('keeps large-print Home titles and section actions in the same row without fi
   jest.replaceProperty(Platform, 'OS', 'android');
   mockWidth = 320;
   mockScale = 2;
+  mockAppScale = 1.5;
   let renderer!: Renderer.ReactTestRenderer;
   await act(async () => {
     renderer = Renderer.create(

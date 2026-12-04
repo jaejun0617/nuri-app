@@ -65,6 +65,8 @@ import Animated, {
 
 import { spacing } from '../../app/theme/tokens/spacing';
 import { useAppFontPreference } from '../../app/providers/AppFontPreferenceProvider';
+import { useTextSizePreference } from '../../app/providers/ResponsiveTypographyProvider';
+import { APP_TEXT_SIZE_LABEL, type AppTextScale } from '../../services/local/appTextSize';
 import {
   FIRST_PET_PRESELECTED_FONT_MODE,
   getAppFontModeLabel,
@@ -103,6 +105,7 @@ import {
   PET_MEMORIAL_OPTIONS,
   type PetMemorialChoice,
 } from '../../services/pets/memorial';
+import { PetDateColumn, PetDateRow } from './PetDateFields';
 import {
   buildPetSpeciesSelection,
   deriveRepresentativeSpeciesKey,
@@ -398,12 +401,12 @@ const RegistrationFontField = memo(function RegistrationFontFieldComponent({
         preset="unifiedLabel"
         style={[styles.label, seasonalStyles.primaryText]}
       >
-        앱 글꼴
+        글꼴과 글자 크기
       </AppText>
       <TouchableOpacity
         testID="pet-create-font-settings"
         accessibilityRole="button"
-        accessibilityLabel="앱 글꼴 선택"
+        accessibilityLabel="글꼴과 글자 크기 선택"
         accessibilityValue={{ text: fontLabel }}
         accessibilityState={{ disabled: fontSettingsDisabled }}
         activeOpacity={0.85}
@@ -716,8 +719,8 @@ const StepOneForm = memo(function StepOneFormComponent({
           />
         </View>
 
-        <View style={styles.row}>
-          <View style={styles.col}>
+        <PetDateRow>
+          <PetDateColumn>
             <AppText
               preset="unifiedLabel"
               style={[styles.label, seasonalStyles.primaryText]}
@@ -745,8 +748,8 @@ const StepOneForm = memo(function StepOneFormComponent({
                 size={15}
               />
             </TouchableOpacity>
-          </View>
-          <View style={styles.col}>
+          </PetDateColumn>
+          <PetDateColumn>
             <AppText
               preset="unifiedLabel"
               style={[styles.label, seasonalStyles.primaryText]}
@@ -774,8 +777,8 @@ const StepOneForm = memo(function StepOneFormComponent({
                 size={15}
               />
             </TouchableOpacity>
-          </View>
-        </View>
+          </PetDateColumn>
+        </PetDateRow>
 
         <View style={styles.fieldBlock}>
           <AppText
@@ -1189,6 +1192,8 @@ export default function PetCreateScreen() {
     hasStoredPreference,
     setMode: setAppFontMode,
   } = useAppFontPreference();
+  const sizePreference = useTextSizePreference();
+  const typographyLabel = `${getAppFontModeLabel(appFontMode)} · ${APP_TEXT_SIZE_LABEL[sizePreference.scale]}`;
   const insets = useSafeAreaInsets();
   const { progress: keyboardProgress } = useReanimatedKeyboardAnimation();
   const setPets = usePetStore(s => s.setPets);
@@ -1198,6 +1203,9 @@ export default function PetCreateScreen() {
   const [step, setStep] = useState<Step>(1);
   const [saving, setSaving] = useState(false);
   const [fontSelectionSaving, setFontSelectionSaving] = useState(false);
+  const firstPetFontSavingRef = useRef(false);
+  const [pendingFirstPetScale, setPendingFirstPetScale] = useState<AppTextScale | null>(null);
+  const firstPetScale = pendingFirstPetScale ?? sizePreference.scale;
   const [fontSettingsVisible, setFontSettingsVisible] = useState(false);
   const [selectedFontMode, setSelectedFontMode] = useState<AppFontMode>(
     FIRST_PET_PRESELECTED_FONT_MODE,
@@ -1256,22 +1264,26 @@ export default function PetCreateScreen() {
   });
 
   const confirmFirstPetFontSelection = useCallback(async () => {
-    if (fontSelectionSaving) return;
+    if (firstPetFontSavingRef.current || !sizePreference.ready) return;
 
+    firstPetFontSavingRef.current = true;
     setFontSelectionSaving(true);
     try {
+      // Persist size first: saving the first font completes and dismisses the initial chooser.
+      if (firstPetScale !== sizePreference.scale) await sizePreference.select(firstPetScale);
       await setAppFontMode(selectedFontMode);
     } catch (error) {
       captureMonitoringException(error);
       showToast({
         tone: 'error',
-        title: '글꼴을 저장하지 못했어요',
+        title: '글자 설정을 저장하지 못했어요',
         message: '잠시 후 다시 시도해 주세요.',
       });
     } finally {
+      firstPetFontSavingRef.current = false;
       setFontSelectionSaving(false);
     }
-  }, [fontSelectionSaving, selectedFontMode, setAppFontMode]);
+  }, [firstPetScale, sizePreference, selectedFontMode, setAppFontMode]);
   const keyboardScrollRef = useRef<KeyboardAwareScrollViewRef | null>(null);
   const scrollMetricsRef = useRef({
     contentHeight: 0,
@@ -2161,7 +2173,7 @@ export default function PetCreateScreen() {
         >
           {step === 1 ? (
             <StepOneForm
-              fontLabel={getAppFontModeLabel(appFontMode)}
+              fontLabel={typographyLabel}
               fontSettingsDisabled={!fontPreferenceHydrated || saving}
               onOpenFontSettings={handleOpenFontSettings}
               imageUri={imageUri}
@@ -2197,7 +2209,7 @@ export default function PetCreateScreen() {
           ) : (
             <StepTwoForm
               name={name}
-              fontLabel={getAppFontModeLabel(appFontMode)}
+              fontLabel={typographyLabel}
               fontSettingsDisabled={!fontPreferenceHydrated || saving}
               onOpenFontSettings={handleOpenFontSettings}
               weightKg={weightKg}
@@ -2321,8 +2333,10 @@ export default function PetCreateScreen() {
         <FirstPetFontSelectorModal
           visible={showFirstPetFontSelector}
           selectedMode={selectedFontMode}
-          saving={fontSelectionSaving}
+          selectedScale={firstPetScale}
+          saving={fontSelectionSaving || !sizePreference.ready}
           onSelect={setSelectedFontMode}
+          onSelectScale={setPendingFirstPetScale}
           onConfirm={() => {
             confirmFirstPetFontSelection().catch(() => {});
           }}

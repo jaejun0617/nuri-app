@@ -5,7 +5,8 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { AppState, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { AppState, StyleSheet, TouchableOpacity, useWindowDimensions, View } from 'react-native';
+import { useResponsiveTypography } from '../../app/providers/ResponsiveTypographyProvider';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import { useOwnerOperation } from '../../hooks/useOwnerOperation';
 import {
@@ -45,6 +46,9 @@ export default function UserNotificationsScreen() {
     >();
   const route = useRoute<RootScreenRoute<'UserNotifications'>>();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const { readingScale } = useResponsiveTypography();
+  const stackSummary = width / readingScale < 250;
   const { list, unread, markAll, dismiss, userId } = useNotificationInbox();
   const { inbox, select } = useNotificationScope();
   const ownerSession = useAuthStore(state => state.session);
@@ -184,8 +188,8 @@ export default function UserNotificationsScreen() {
       ) : null}
       {__DEV__ && showMixedLogin ? <MixedInboxLogin onClose={() => setShowMixedLogin(false)} /> : null}
       {!empty ? (
-        <View style={styles.summary}>
-          <AppText preset="bodyStrong" style={styles.summaryText}>
+        <View style={[styles.summary, stackSummary && styles.stackedSummary]}>
+          <AppText preset="bodyStrong" style={[styles.summaryText, stackSummary && styles.stackedText]}>
             읽지 않은 알림{' '}
             <AppText preset="bodyStrong" style={styles.count}>
               {count === undefined ? '확인 중' : `${count}개`}
@@ -317,6 +321,8 @@ const styles = StyleSheet.create({
     color: notificationColors.muted,
     flex: 1,
   },
+  stackedSummary: { flexDirection: 'column', alignItems: 'stretch', gap: 0 },
+  stackedText: { flex: 0 },
   count: { color: '#7047BD' },
   empty: { flex: 1 },
   actions: {
