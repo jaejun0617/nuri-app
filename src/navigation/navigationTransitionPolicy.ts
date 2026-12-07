@@ -44,6 +44,7 @@ const rootRoutes: Record<keyof RootStackParamList, TransitionKind> = {
   AnimalHospitalAdmin: 'detail',
   CommunityList: 'detail',
   CommunityDetail: 'detail',
+  CommunityMyActivity: 'detail',
   CommunityComments: 'detail',
   CommunityCreate: 'detail',
   CommunityEdit: 'detail',

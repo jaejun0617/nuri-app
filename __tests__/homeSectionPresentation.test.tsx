@@ -272,6 +272,26 @@ describe('Home section rhythm and material', () => {
     expect(screen).toContain('containerWidth={heroFrameWidth}');
   });
 
+  it('opens past walk records instead of starting GPS in memorial mode', async () => {
+    const history = jest.fn();
+    const category = jest.fn();
+    let renderer!: TestRenderer.ReactTestRenderer;
+    await act(async () => {
+      renderer = TestRenderer.create(
+        <ThemeProvider theme={createTheme('light')}>
+          <FrequentRecordsSection walkStartsGps onOpenWalkHistory={history}
+            petTheme={buildPetThemePalette('#2563EB')} records={[]} recordStatus="ready"
+            onPressCategory={category} onPressAll={jest.fn()} />
+        </ThemeProvider>,
+      );
+    });
+    expect(renderer.root.findAllByProps({ testID: 'home-first-walk' })).toHaveLength(0);
+    renderer.root.findAll(n => n.props.accessibilityLabel === '산책 기록 보기' && typeof n.props.onPress === 'function')[0].props.onPress();
+    expect(history).toHaveBeenCalledTimes(1);
+    expect(category).not.toHaveBeenCalled();
+    await act(async () => renderer.unmount());
+  });
+
   it('shows an open affordance only on the four existing record actions', async () => {
     const onCategory = jest.fn();
     let renderer!: TestRenderer.ReactTestRenderer;

@@ -123,11 +123,11 @@ export const PET_CANONICAL_SPECIES: ReadonlyArray<PetSpeciesDefinition> =
       description: '강아지 맞춤 추천과 건강·행동 팁에 반영돼요.',
       placeholders: {
         breed: '예: 말티즈, 푸들',
-        detail: '품종을 검색하거나 입력해 주세요',
+        detail: '품종을 직접 입력해 주세요',
       },
       metadata: { detailLabel: '품종/세부 종', allowCustomSubtype: true },
       subtypes: [
-        subtype('maltese', '말티즈', 10),
+        subtype('maltese', '말티즈', 10, ['몰티즈']),
         subtype('poodle', '푸들', 20, ['토이푸들', '미니어처푸들']),
         subtype('pomeranian', '포메라니안', 30, ['포메']),
         subtype('shih-tzu', '시츄', 40, ['시추']),
@@ -155,7 +155,7 @@ export const PET_CANONICAL_SPECIES: ReadonlyArray<PetSpeciesDefinition> =
       description: '고양이 맞춤 추천과 환경·행동 팁에 반영돼요.',
       placeholders: {
         breed: '예: 코리안숏헤어, 러시안블루',
-        detail: '품종을 검색하거나 입력해 주세요',
+        detail: '품종을 직접 입력해 주세요',
       },
       metadata: { detailLabel: '품종/세부 종', allowCustomSubtype: true },
       subtypes: [
@@ -184,7 +184,7 @@ export const PET_CANONICAL_SPECIES: ReadonlyArray<PetSpeciesDefinition> =
       description: '토끼 맞춤 식이·치아·생활환경 팁에 반영돼요.',
       placeholders: {
         breed: '예: 네덜란드 드워프',
-        detail: '종류를 검색하거나 입력해 주세요',
+        detail: '종류를 직접 입력해 주세요',
       },
       metadata: { detailLabel: '품종/세부 종', allowCustomSubtype: true },
       subtypes: [
@@ -208,7 +208,7 @@ export const PET_CANONICAL_SPECIES: ReadonlyArray<PetSpeciesDefinition> =
       description: '햄스터 맞춤 야행성 생활·환경·건강 팁에 반영돼요.',
       placeholders: {
         breed: '예: 골든, 드워프',
-        detail: '종류를 검색하거나 입력해 주세요',
+        detail: '종류를 직접 입력해 주세요',
       },
       metadata: { detailLabel: '종류', allowCustomSubtype: true },
       subtypes: [
@@ -232,7 +232,7 @@ export const PET_CANONICAL_SPECIES: ReadonlyArray<PetSpeciesDefinition> =
       description: '기니피그 맞춤 비타민 C·식이·환경 팁에 반영돼요.',
       placeholders: {
         breed: '예: 아메리칸, 아비시니안',
-        detail: '종류를 검색하거나 입력해 주세요',
+        detail: '종류를 직접 입력해 주세요',
       },
       metadata: { detailLabel: '종류', allowCustomSubtype: true },
       subtypes: [
@@ -257,7 +257,7 @@ export const PET_CANONICAL_SPECIES: ReadonlyArray<PetSpeciesDefinition> =
       description: '페럿 맞춤 안전·식이·활동 팁에 반영돼요.',
       placeholders: {
         breed: '예: 세이블, 알비노',
-        detail: '종류를 검색하거나 입력해 주세요',
+        detail: '종류를 직접 입력해 주세요',
       },
       metadata: { detailLabel: '종류', allowCustomSubtype: true },
       subtypes: [
@@ -280,7 +280,7 @@ export const PET_CANONICAL_SPECIES: ReadonlyArray<PetSpeciesDefinition> =
       description: '조류 맞춤 환경·영양·행동 관찰 팁에 반영돼요.',
       placeholders: {
         breed: '예: 코뉴어, 문조',
-        detail: '종류를 검색하거나 입력해 주세요',
+        detail: '종류를 직접 입력해 주세요',
       },
       metadata: { detailLabel: '종류', allowCustomSubtype: true },
       subtypes: [
@@ -306,7 +306,7 @@ export const PET_CANONICAL_SPECIES: ReadonlyArray<PetSpeciesDefinition> =
       description: '어류 맞춤 수질·수조·급여 팁에 반영돼요.',
       placeholders: {
         breed: '예: 베타, 금붕어',
-        detail: '종류를 검색하거나 입력해 주세요',
+        detail: '종류를 직접 입력해 주세요',
       },
       metadata: { detailLabel: '종류', allowCustomSubtype: true },
       subtypes: [
@@ -340,7 +340,7 @@ export const PET_CANONICAL_SPECIES: ReadonlyArray<PetSpeciesDefinition> =
       description: '거북이·도마뱀 등 파충류의 온도·조명·환경 팁에 반영돼요.',
       placeholders: {
         breed: '예: 육지거북, 레오파드게코',
-        detail: '종류를 검색하거나 입력해 주세요',
+        detail: '종류를 직접 입력해 주세요',
       },
       metadata: { detailLabel: '종류', allowCustomSubtype: true },
       subtypes: [
@@ -575,7 +575,7 @@ export function buildPetSpeciesSelection(
     };
   }
 
-  if (!trimmedDetail) {
+  if (!trimmedDetail || trimmedDetail === species.defaultDisplayName) {
     return {
       species: species.group,
       speciesKey: species.speciesKey,

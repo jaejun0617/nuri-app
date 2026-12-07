@@ -248,7 +248,8 @@ it('preserves page, filter and post state when the selected pet or season change
 
 it('keeps back and help actions in the common header without a hero or overlap', async () => {
   const header=renderer.root.findAllByProps({testID:'community-list-header'}).at(-1)!;
-  expect(StyleSheet.flatten(header.props.style).backgroundColor).toBe(PRODUCT_CANVAS_COLOR);
+  expect(StyleSheet.flatten(header.props.style).backgroundColor).toBe('transparent');
+  expect(renderer.root.findAllByProps({testID:'community-list-glass'}).length).toBeGreaterThan(0);
   const back=header.findAllByType(TouchableOpacity).find(n => n.props.accessibilityLabel==='뒤로가기')!;
   expect(StyleSheet.flatten(back.props.style)).toMatchObject({width:48,height:48});
   await TestRenderer.act(async () => back.props.onPress()); expect(mockNavigation.goBack).toHaveBeenCalledTimes(1);

@@ -5,6 +5,7 @@ import { PRODUCT_CANVAS_COLOR } from '../../app/theme/tokens/colors';
 import { COMMUNITY_LIST_COLORS } from './communityCategoryPalette';
 
 export const styles = StyleSheet.create({
+  myActivityLink: { alignSelf: 'flex-end', paddingHorizontal: 18, minHeight: 44, justifyContent: 'center' },
   searchIconButton: {
     width: 44,
     height: 44,
@@ -37,12 +38,6 @@ export const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: PRODUCT_CANVAS_COLOR,
   },
-  backButton: {
-    width: APP_HEADER.targetSize,
-    height: APP_HEADER.targetSize,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   connectedHeaderTitle: {
     ...typography.role.screenTitle,
     fontSize: 18,
@@ -55,7 +50,7 @@ export const styles = StyleSheet.create({
     textAlign: 'center', ...APP_HEADER.title },
   headerSurface: {
     paddingTop: APP_HEADER.topGap,
-    backgroundColor: PRODUCT_CANVAS_COLOR,
+    backgroundColor: 'transparent',
   },
   centerState: {
     minHeight: 180,

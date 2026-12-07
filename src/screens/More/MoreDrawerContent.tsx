@@ -17,6 +17,7 @@ import { isSecurityQaEnabled } from '../../services/securityQa/config';
 
 import AppTextInput from '../../app/ui/AppTextInput';
 import { useSeasonPreference } from '../../app/providers/SeasonPreferenceProvider';
+import { myActivityEnabled } from '../../services/community/myActivityBuild';
 import SupportDesignReview from '../Support/SupportDesignReview';
 import { isolatedReaderBuild } from '../SupportIsolation/readerBuild';
 import { createCustomerSupportClient } from '../../services/support/appReader';
@@ -1028,6 +1029,10 @@ export default function MoreDrawerContent({
     );
   }, [closeAndNavigate, navigation]);
 
+  const openMyActivity = useCallback(() => {
+    closeAndNavigate(() => navigation.navigate('CommunityMyActivity', { entrySource: 'more' }));
+  }, [closeAndNavigate, navigation]);
+
   const openCommunityBlockedUsers = useCallback(() => {
     closeAndNavigate(() =>
       navigation.navigate('CommunityBlockedUsers', { entrySource: 'more' }),
@@ -1417,6 +1422,12 @@ export default function MoreDrawerContent({
         icon: 'message-circle',
         onPress: openCommunity,
       },
+      ...(myActivityEnabled && isLoggedIn ? [{
+        key: 'community-my-activity',
+        label: '내 글과 댓글',
+        icon: 'file-text' as const,
+        onPress: openMyActivity,
+      }] : []),
       {
         key: 'nuri-ranking',
         label: '누리 랭킹',
@@ -1434,6 +1445,7 @@ export default function MoreDrawerContent({
       isLoggedIn,
       onPressLogin,
       openCommunity,
+      openMyActivity,
       openNuriRanking,
       openPetActivityAchievements,
     ],

@@ -1,7 +1,7 @@
 import { ResponsiveNativeTextInput as TextInput } from '../../app/ui/ResponsiveNativeText';
 import { AppHeaderLayout } from '../../components/navigation/AppHeaderLayout';
 import { HeaderHelpButton } from '../../components/navigation/HeaderHelpButton';
-import { APP_HEADER } from '../../components/navigation/headerAppearance';
+import CommunityBackButton from './CommunityBackButton';
 import CtaButton, { CtaText } from '../../app/ui/CtaButton';
 import { resolveFloatingCreateAppearance } from '../../app/ui/floatingCreateAppearance';
 import React, {
@@ -68,6 +68,7 @@ import CommunityPostListItem from './components/CommunityPostListItem';
 import SupportDesignReview from '../Support/SupportDesignReview';
 import { useAuthStore } from '../../store/authStore';
 import { COMMUNITY_LIST_COLORS } from './communityCategoryPalette';
+import { myActivityEnabled } from '../../services/community/myActivityBuild';
 import {
   canCreateCommunityPost,
   COMMUNITY_CATEGORY_OPTIONS,
@@ -326,16 +327,7 @@ export default function CommunityListScreen() {
   }, [navigation, requireLogin]);
   const renderHeaderLeft = useCallback(
     () => (
-      <TouchableOpacity
-        accessibilityRole="button"
-        accessibilityLabel="뒤로가기"
-        activeOpacity={0.88}
-        style={styles.backButton}
-        onPress={handlePressBack}
-        hitSlop={{ top: 15, bottom: 15, left: 15, right: 15 }}
-      >
-        <Feather name="chevron-left" size={APP_HEADER.backIconSize} color="#243042" />
-      </TouchableOpacity>
+      <CommunityBackButton onPress={handlePressBack} />
     ),
     [handlePressBack],
   );
@@ -790,6 +782,13 @@ export default function CommunityListScreen() {
                   <AppText preset="unifiedTitle" styleOverridesPreset style={styles.headerTitle}>커뮤니티</AppText>
                   <HeaderHelpButton topic="community" />
                 </AppHeaderLayout>
+                {myActivityEnabled && ownerSession?.user.id && (
+                  <Pressable accessibilityRole="button" hitSlop={4}
+                    style={styles.myActivityLink}
+                    onPress={() => navigation.navigate('CommunityMyActivity')}>
+                    <AppText style={{ color: theme.colors.brand }}>내 글과 댓글 ›</AppText>
+                  </Pressable>
+                )}
                 {categoryHeader}
                 {__DEV__ && activeFilter === 'notice' ? (
                   <CtaButton role="neutral" testID="community-notice-isolated-entry"

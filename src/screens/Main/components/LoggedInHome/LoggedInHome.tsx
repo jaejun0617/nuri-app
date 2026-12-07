@@ -2679,6 +2679,7 @@ export default function LoggedInHome() {
   const frequentRecordsSection = (
     <FrequentRecordsSection
       walkStartsGps
+      onOpenWalkHistory={isMemorialPet(selectedPet?.deathDate) ? onPressTotalWalk : undefined}
       petTheme={NEUTRAL_UI_PALETTE}
       records={recordItems}
       recordStatus={recordStatus}

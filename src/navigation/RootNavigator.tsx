@@ -62,6 +62,8 @@ import CommunityCommentsScreen from '../screens/Community/CommunityCommentsScree
 import CommunityCreateScreen from '../screens/Community/CommunityCreateScreen';
 import CommunityEditScreen from '../screens/Community/CommunityEditScreen';
 import CommunityBlockedUsersScreen from '../screens/Community/CommunityBlockedUsersScreen';
+import CommunityMyActivityScreen from '../screens/Community/CommunityMyActivityScreen';
+import { myActivityEnabled } from '../services/community/myActivityBuild';
 import RecordCreateScreen from '../screens/Records/RecordCreateScreen';
 import WalkHistoryScreen from '../screens/Records/WalkHistoryScreen';
 import WalkProductScreen from '../screens/Walk/WalkProductScreen';
@@ -245,6 +247,7 @@ export type RootStackParamList = {
   };
   AnimalHospitalAdmin: { entrySource?: ScreenEntrySource } | undefined;
   CommunityList: { entrySource?: ScreenEntrySource } | undefined;
+  CommunityMyActivity: { entrySource?: 'more' } | undefined;
   CommunityDetail: {
     notificationOpen?: NotificationOpenReceipt;
     postId: string;
@@ -352,6 +355,10 @@ const FixedCommunityBlockedUsersScreen = () => (
   <FixedTypographyBoundary>
     <CommunityBlockedUsersScreen />
   </FixedTypographyBoundary>
+);
+
+const FixedCommunityMyActivityScreen = (props: React.ComponentProps<typeof CommunityMyActivityScreen>) => (
+  <FixedTypographyBoundary><CommunityMyActivityScreen {...props} /></FixedTypographyBoundary>
 );
 
 export default function RootNavigator({ notificationStartup }: { notificationStartup?: NotificationStartup }) {
@@ -542,6 +549,11 @@ export default function RootNavigator({ notificationStartup }: { notificationSta
           headerShown: false,
         }}
       />
+      {myActivityEnabled && <Stack.Screen
+        name="CommunityMyActivity"
+        component={FixedCommunityMyActivityScreen}
+        options={{ headerShown: true, headerTitle: '내 글과 댓글', header: renderCommunityHeader }}
+      />}
       <Stack.Screen
         name="CommunityDetail"
         component={CommunityDetailScreen}

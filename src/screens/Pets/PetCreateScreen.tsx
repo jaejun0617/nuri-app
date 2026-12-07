@@ -58,6 +58,7 @@ import {
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RouteProp } from '@react-navigation/native';
 import Feather from '../../components/icons/NuriFeatherIcon';
+import PetProfileStatusIcon from '../../components/pets/PetProfileStatusIcon';
 import Animated, {
   interpolate,
   useAnimatedStyle,
@@ -106,13 +107,12 @@ import {
   type PetMemorialChoice,
 } from '../../services/pets/memorial';
 import { PetDateColumn, PetDateRow } from './PetDateFields';
+import BreedPicker, { BreedPickerHost } from './BreedPicker';
+import { profileErrors, invalidField, FieldHint } from './profileRequirements';
+import { UNKNOWN_BREED } from '../../services/pets/breedSearch';
 import {
   buildPetSpeciesSelection,
   deriveRepresentativeSpeciesKey,
-  getPetSpeciesQuickDetailOptions,
-  getRepresentativeSpeciesOption,
-  PET_REPRESENTATIVE_SPECIES_OPTIONS,
-  resolveSubtypeAfterSpeciesChange,
   type PetRepresentativeSpeciesKey,
 } from '../../services/pets/species';
 import { normalizeDateInput } from '../../components/date-picker/datePickerUtils';
@@ -125,7 +125,7 @@ import { upsertPetWeightLog } from '../../services/supabase/petWeightLogs';
 import { uploadPetAvatar } from '../../services/supabase/storagePets';
 import { usePetStore, type Pet } from '../../store/petStore';
 import { useAuthStore } from '../../store/authStore';
-import { showToast } from '../../store/uiStore';
+import { closeMoreDrawer, showToast } from '../../store/uiStore';
 import { getKstYmd } from '../../utils/date';
 import { useEffectiveSeason } from '../../app/providers/SeasonPreferenceProvider';
 import {
@@ -153,7 +153,7 @@ const PROFILE_STATUS_COPY: Record<
   },
   memorial: {
     title: '추억으로 함께해요',
-    description: '추모 프로필과 무지개다리 날짜를 함께 기록해요',
+    description: '함께한 시간을 추억으로 간직해요',
   },
 };
 
@@ -230,11 +230,6 @@ function normalizeYmdOrNull(raw: string): string | null {
   return normalized;
 }
 
-function ensureMinOne(list: string[], label: string) {
-  if (list.length < 1) {
-    throw new Error(`${label}은(는) 최소 1개 이상 입력해 주세요.`);
-  }
-}
 
 function createTagLabel(raw: string): string {
   const base = normalizeTextItem(raw).replace(/^#/, '');
@@ -435,6 +430,9 @@ const RegistrationFontField = memo(function RegistrationFontFieldComponent({
 });
 
 type StepOneFormProps = RegistrationFontFieldProps & {
+  attempted: boolean;
+  browsingOther: boolean;
+  onBrowseChange: (pending: boolean) => void;
   imageUri: string | null;
   onPickImage: () => void;
   selectedThemeColor: string;
@@ -455,13 +453,9 @@ type StepOneFormProps = RegistrationFontFieldProps & {
   onAdoptionDateBlur: () => void;
   onOpenAdoptionModal: () => void;
   representativeSpecies: PetRepresentativeSpeciesKey;
-  onRepresentativeSpeciesChange: (value: PetRepresentativeSpeciesKey) => void;
+  onBreedSelect: (key: PetRepresentativeSpeciesKey, detail: string) => void;
+  onBreedVisibilityChange: (visible: boolean) => void;
   speciesDetailKey: string;
-  onSpeciesDetailKeyChange: (value: string) => void;
-  onSpeciesDetailFocus: () => void;
-  speciesDetailInputRef: React.RefObject<React.ComponentRef<
-    typeof TextInput
-  > | null>;
   gender: PetGender;
   onGenderChange: (value: PetGender) => void;
   neutered: boolean | null;
@@ -469,6 +463,7 @@ type StepOneFormProps = RegistrationFontFieldProps & {
 };
 
 const StepOneForm = memo(function StepOneFormComponent({
+  attempted, browsingOther, onBrowseChange,
   fontLabel,
   fontSettingsDisabled,
   onOpenFontSettings,
@@ -492,24 +487,17 @@ const StepOneForm = memo(function StepOneFormComponent({
   onAdoptionDateBlur,
   onOpenAdoptionModal,
   representativeSpecies,
-  onRepresentativeSpeciesChange,
+  onBreedSelect,
+  onBreedVisibilityChange,
   speciesDetailKey,
-  onSpeciesDetailKeyChange,
-  onSpeciesDetailFocus,
-  speciesDetailInputRef,
   gender,
   onGenderChange,
   neutered,
   onNeuteredChange,
 }: StepOneFormProps) {
+  const errors = profileErrors(name, speciesDetailKey, browsingOther, memorialChoice === 'memorial', deathDate);
   const seasonalStyles = useRegistrationSeasonalStyles();
   const selectedTheme = buildPetThemePalette(selectedThemeColor);
-  const representativeOption = getRepresentativeSpeciesOption(
-    representativeSpecies,
-  );
-  const quickDetailOptions = getPetSpeciesQuickDetailOptions(
-    representativeSpecies,
-  );
 
   return (
     <>
@@ -610,9 +598,8 @@ const StepOneForm = memo(function StepOneFormComponent({
                 ]}
                 onPress={() => onChangeMemorialChoice(option.key)}
               >
-                <Feather
-                  name="heart"
-                  size={18}
+                <PetProfileStatusIcon
+                  memorial={option.key === 'memorial'}
                   color={
                     active
                       ? NEUTRAL_UI_PALETTE.primary
@@ -648,11 +635,11 @@ const StepOneForm = memo(function StepOneFormComponent({
               preset="unifiedLabel"
               style={[styles.label, seasonalStyles.primaryText]}
             >
-              무지개다리를 건넌 날짜
+              별이 된 날
             </AppText>
             <TouchableOpacity
               activeOpacity={0.88}
-              style={[styles.iconInputWrap, seasonalStyles.control]}
+              style={[styles.iconInputWrap, seasonalStyles.control, attempted && errors.deathDate && invalidField]}
               onPress={onOpenDeathDateModal}
             >
               <AppTextInput
@@ -677,6 +664,7 @@ const StepOneForm = memo(function StepOneFormComponent({
             >
               {buildDateHint(deathDate)}
             </AppText>
+              {attempted && errors.deathDate && <FieldHint message="별이 된 날을 선택해 주세요." />}
           </View>
         ) : null}
       </View>
@@ -714,9 +702,11 @@ const StepOneForm = memo(function StepOneFormComponent({
               styles.input,
               seasonalStyles.control,
               seasonalStyles.primaryText,
+              attempted && errors.name && invalidField,
             ]}
             returnKeyType="done"
           />
+          {attempted && errors.name && <FieldHint message="반려동물 이름을 입력해 주세요." />}
         </View>
 
         <PetDateRow>
@@ -742,11 +732,6 @@ const StepOneForm = memo(function StepOneFormComponent({
                 editable={false}
                 pointerEvents="none"
               />
-              <Feather
-                color={seasonalStyles.neutralIconColor}
-                name="calendar"
-                size={15}
-              />
             </TouchableOpacity>
           </PetDateColumn>
           <PetDateColumn>
@@ -771,121 +756,11 @@ const StepOneForm = memo(function StepOneFormComponent({
                 editable={false}
                 pointerEvents="none"
               />
-              <Feather
-                color={seasonalStyles.neutralIconColor}
-                name="calendar"
-                size={15}
-              />
             </TouchableOpacity>
           </PetDateColumn>
         </PetDateRow>
 
-        <View style={styles.fieldBlock}>
-          <AppText
-            preset="unifiedLabel"
-            style={[styles.label, seasonalStyles.primaryText]}
-          >
-            대표 동물
-          </AppText>
-          <View style={styles.segmentWrap}>
-            {PET_REPRESENTATIVE_SPECIES_OPTIONS.map(option => {
-              const active = representativeSpecies === option.key;
-              return (
-                <TouchableOpacity
-                  key={option.key}
-                  activeOpacity={0.88}
-                  style={[
-                    styles.segmentChip,
-                    styles.segmentChipWide,
-                    active
-                      ? {
-                          backgroundColor: NEUTRAL_UI_PALETTE.tint,
-                          borderColor: NEUTRAL_UI_PALETTE.primary,
-                        }
-                      : seasonalStyles.control,
-                  ]}
-                  onPress={() => onRepresentativeSpeciesChange(option.key)}
-                >
-                  <AppText
-                    preset="unifiedLabel"
-                    style={[
-                      styles.segmentChipText,
-                      active ? { color: NEUTRAL_UI_PALETTE.deep } : null,
-                    ]}
-                  >
-                    {option.label}
-                  </AppText>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-          <AppText
-            preset="unifiedBody"
-            style={[styles.inputHint, seasonalStyles.secondaryText]}
-          >
-            {representativeOption.description}
-          </AppText>
-        </View>
-
-        <View style={styles.fieldBlock}>
-          <AppText
-            preset="unifiedLabel"
-            style={[styles.label, seasonalStyles.primaryText]}
-          >
-            {representativeOption.detailLabel}
-          </AppText>
-          {quickDetailOptions.length > 0 ? (
-            <View style={styles.segmentWrap}>
-              {quickDetailOptions.map(option => {
-                const active = speciesDetailKey.trim() === option.label;
-                return (
-                  <TouchableOpacity
-                    key={option.detailKey}
-                    activeOpacity={0.88}
-                    style={[
-                      styles.quickChip,
-                      active
-                        ? {
-                            backgroundColor: NEUTRAL_UI_PALETTE.tint,
-                            borderColor: NEUTRAL_UI_PALETTE.primary,
-                          }
-                        : seasonalStyles.control,
-                    ]}
-                    onPress={() => onSpeciesDetailKeyChange(option.label)}
-                  >
-                    <AppText
-                      preset="unifiedLabel"
-                      style={[
-                        styles.quickChipText,
-                        active ? { color: NEUTRAL_UI_PALETTE.deep } : null,
-                      ]}
-                    >
-                      {option.label}
-                    </AppText>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-          ) : null}
-          <View style={[styles.iconInputWrap, seasonalStyles.control]}>
-            <AppTextInput
-              ref={speciesDetailInputRef}
-              value={speciesDetailKey}
-              onChangeText={onSpeciesDetailKeyChange}
-              onFocus={onSpeciesDetailFocus}
-              placeholder={representativeOption.placeholders.detail}
-              placeholderTextColor={seasonalStyles.placeholderTextColor}
-              style={[styles.iconInput, seasonalStyles.primaryText]}
-              autoCapitalize="none"
-              returnKeyType="done"
-            />
-            <Feather
-              color={seasonalStyles.neutralIconColor}
-              name="search"
-              size={16}
-            />
-          </View>
-        </View>
+        <BreedPicker invalid={attempted && errors.breed} onBrowseChange={onBrowseChange} species={representativeSpecies} detail={speciesDetailKey} onSelect={onBreedSelect} onVisibilityChange={onBreedVisibilityChange} />
 
         <View style={styles.row}>
           <View style={styles.col}>
@@ -974,6 +849,7 @@ const StepOneForm = memo(function StepOneFormComponent({
 });
 
 type StepTwoFormProps = RegistrationFontFieldProps & {
+  weightInvalid: boolean;
   name: string;
   weightKg: string;
   onWeightChange: (value: string) => void;
@@ -1002,6 +878,7 @@ type StepTwoFormProps = RegistrationFontFieldProps & {
 };
 
 const StepTwoForm = memo(function StepTwoFormComponent({
+  weightInvalid,
   name,
   fontLabel,
   fontSettingsDisabled,
@@ -1078,9 +955,9 @@ const StepTwoForm = memo(function StepTwoFormComponent({
             preset="unifiedLabel"
             style={[styles.label, seasonalStyles.primaryText]}
           >
-            몸무게
+            몸무게 (선택)
           </AppText>
-          <View style={[styles.iconInputWrap, seasonalStyles.control]}>
+          <View style={[styles.iconInputWrap, seasonalStyles.control, weightInvalid && invalidField]}>
             <AppTextInput
               value={weightKg}
               onChangeText={onWeightChange}
@@ -1097,10 +974,11 @@ const StepTwoForm = memo(function StepTwoFormComponent({
               kg
             </AppText>
           </View>
+          {weightInvalid && <FieldHint message="몸무게를 비우거나 0보다 큰 숫자를 입력해 주세요." />}
         </View>
 
         <MultiInputSection
-          label="좋아하는 것 (최소 1개)"
+          label="좋아하는 것 (선택)"
           list={likes}
           draft={draftLike}
           onDraftChange={onDraftLikeChange}
@@ -1112,7 +990,7 @@ const StepTwoForm = memo(function StepTwoFormComponent({
         />
 
         <MultiInputSection
-          label="싫어하는 것 (최소 1개)"
+          label="싫어하는 것 (선택)"
           list={dislikes}
           draft={draftDislike}
           onDraftChange={onDraftDislikeChange}
@@ -1124,7 +1002,7 @@ const StepTwoForm = memo(function StepTwoFormComponent({
         />
 
         <MultiInputSection
-          label="취미 (최소 1개)"
+          label="취미 (선택)"
           list={hobbies}
           draft={draftHobby}
           onDraftChange={onDraftHobbyChange}
@@ -1153,7 +1031,7 @@ const StepTwoForm = memo(function StepTwoFormComponent({
           </AppText>
         </View>
         <MultiInputSection
-          label="태그 (최소 1개)"
+          label="태그 (선택)"
           list={tags}
           draft={draftTag}
           onDraftChange={onDraftTagChange}
@@ -1201,6 +1079,9 @@ export default function PetCreateScreen() {
   const updatePetAvatar = usePetStore(s => s.updatePetAvatar);
 
   const [step, setStep] = useState<Step>(1);
+  const [attempted, setAttempted] = useState(false);
+  const [weightAttempted, setWeightAttempted] = useState(false);
+  const [browsingOther, setBrowsingOther] = useState(false);
   const [saving, setSaving] = useState(false);
   const [fontSelectionSaving, setFontSelectionSaving] = useState(false);
   const firstPetFontSavingRef = useRef(false);
@@ -1213,7 +1094,7 @@ export default function PetCreateScreen() {
 
   const [name, setName] = useState('');
   const [representativeSpecies, setRepresentativeSpecies] =
-    useState<PetRepresentativeSpeciesKey>('OTHER');
+    useState<PetRepresentativeSpeciesKey>('DOG');
   const [speciesDetailKey, setSpeciesDetailKey] = useState('');
   const [birthDate, setBirthDate] = useState('');
   const [adoptionDate, setAdoptionDate] = useState('');
@@ -1256,6 +1137,7 @@ export default function PetCreateScreen() {
   >(null);
   const [draftHydrated, setDraftHydrated] = useState(false);
   const [actionZoneHeight, setActionZoneHeight] = useState(0);
+  const [breedSearchVisible, setBreedSearchVisible] = useState(false);
   const draftLoadOnceRef = useRef(false);
   const showFirstPetFontSelector = shouldShowFirstPetFontSelector({
     hydrated: fontPreferenceHydrated,
@@ -1290,36 +1172,23 @@ export default function PetCreateScreen() {
     offsetY: 0,
     viewportHeight: 0,
   });
-  const speciesDetailInputRef = useRef<React.ComponentRef<
-    typeof TextInput
-  > | null>(null);
+  const pickerOffset = useRef<number | null>(null);
+  const changePickerVisibility = useCallback((visible: boolean) => {
+    if (visible) pickerOffset.current = scrollMetricsRef.current.offsetY;
+    setBreedSearchVisible(visible);
+    if (!visible) requestAnimationFrame(() => {
+      if (pickerOffset.current !== null) keyboardScrollRef.current?.scrollTo({y: pickerOffset.current, animated: false});
+    });
+  }, []);
 
   const trimmedName = useMemo(() => name.trim(), [name]);
-  const canGoNext = useMemo(() => {
-    if (trimmedName.length < 1) return false;
-    return true;
-  }, [trimmedName]);
+  const validBasic = !Object.values(profileErrors(name, speciesDetailKey, browsingOther, memorialChoice === 'memorial', deathDate)).some(Boolean);
+  const invalidWeight = !!weightKg.trim() && (!Number.isFinite(Number(weightKg)) || Number(weightKg) <= 0);
   const showStepOneExitButton = useMemo(
     () => routeFrom === 'header_plus',
     [routeFrom],
   );
 
-  const canSubmit = useMemo(() => {
-    if (saving) return false;
-    if (trimmedName.length < 1) return false;
-    if (likes.length < 1) return false;
-    if (dislikes.length < 1) return false;
-    if (hobbies.length < 1) return false;
-    if (tags.length < 1) return false;
-    return true;
-  }, [
-    dislikes.length,
-    hobbies.length,
-    likes.length,
-    saving,
-    tags.length,
-    trimmedName.length,
-  ]);
 
   const syncDateInput = useCallback(
     (setter: React.Dispatch<React.SetStateAction<string>>, raw: string) => {
@@ -1401,7 +1270,7 @@ export default function PetCreateScreen() {
   const dateModalTitle = useMemo(() => {
     if (dateModalTarget === 'birth') return '생일 선택';
     if (dateModalTarget === 'adoption') return '입양일 선택';
-    if (dateModalTarget === 'death') return '추모 날짜 선택';
+    if (dateModalTarget === 'death') return '별이 된 날 선택';
     return '날짜 선택';
   }, [dateModalTarget]);
 
@@ -1458,7 +1327,7 @@ export default function PetCreateScreen() {
   );
   const stickyActionInsetStyle = useAnimatedStyle(
     () => ({
-      paddingBottom: interpolate(
+      paddingBottom: breedSearchVisible ? actionLayout.closedBottom : interpolate(
         keyboardProgress.value,
         [0, 1],
         [actionLayout.closedBottom, actionLayout.openBottom],
@@ -1467,6 +1336,10 @@ export default function PetCreateScreen() {
   );
 
   const clampScrollToContentBounds = useCallback(() => {
+    if (pickerOffset.current !== null) {
+      keyboardScrollRef.current?.scrollTo({y: pickerOffset.current, animated: false});
+      return;
+    }
     const nextOffsetY = clampRegistrationScrollOffset(scrollMetricsRef.current);
 
     if (nextOffsetY === scrollMetricsRef.current.offsetY) return;
@@ -1545,7 +1418,8 @@ export default function PetCreateScreen() {
             }),
           );
           setSpeciesDetailKey(
-            draft.speciesDisplayName ?? draft.speciesDetailKey ?? '',
+            draft.speciesDetailKey === '' || draft.speciesDetailKey === UNKNOWN_BREED
+              ? draft.speciesDetailKey : draft.speciesDisplayName || draft.speciesDetailKey || draft.breed || '',
           );
           setBirthDate(draft.birthDate);
           setAdoptionDate(draft.adoptionDate);
@@ -1590,7 +1464,7 @@ export default function PetCreateScreen() {
     const timer = setTimeout(() => {
       const speciesSelection = buildPetSpeciesSelection(
         representativeSpecies,
-        speciesDetailKey,
+        speciesDetailKey === UNKNOWN_BREED ? '' : speciesDetailKey,
       );
 
       savePetCreateDraft({
@@ -1714,9 +1588,8 @@ export default function PetCreateScreen() {
 
   const goNext = useCallback(() => {
     try {
-      if (!trimmedName) {
-        throw new Error('반려동물 이름을 입력해 주세요.');
-      }
+      setAttempted(true);
+      if (!validBasic) { Keyboard.dismiss(); return; }
 
       if (birthDate.trim()) {
         const normalizedBirth = normalizeYmdOrNull(birthDate);
@@ -1741,10 +1614,13 @@ export default function PetCreateScreen() {
     } catch (error) {
       Alert.alert('기본 정보 확인', getErrorMessage(error));
     }
-  }, [adoptionDate, birthDate, deathDate, memorialChoice, trimmedName]);
+  }, [adoptionDate, birthDate, deathDate, memorialChoice, validBasic]);
 
   const onSubmit = useCallback(async () => {
-    if (!canSubmit || submitInFlightRef.current) return;
+    if (saving || submitInFlightRef.current) return;
+    if (!validBasic) { setAttempted(true); setStep(1); return; }
+    setWeightAttempted(true);
+    if (invalidWeight) return;
     submitInFlightRef.current = true;
 
     try {
@@ -1761,13 +1637,9 @@ export default function PetCreateScreen() {
       const normalizedWeight = normalizeWeightOrNull(weightKg);
       const speciesSelection = buildPetSpeciesSelection(
         representativeSpecies,
-        speciesDetailKey,
+        speciesDetailKey === UNKNOWN_BREED ? '' : speciesDetailKey,
       );
 
-      ensureMinOne(likes, '좋아하는 것');
-      ensureMinOne(dislikes, '싫어하는 것');
-      ensureMinOne(hobbies, '취미');
-      ensureMinOne(tags, '태그');
 
       const createdPet = await createPet({
         name: trimmedName,
@@ -1780,10 +1652,7 @@ export default function PetCreateScreen() {
         adoptionDate: normalizedAdoptionDate,
         deathDate: normalizedDeathDate,
         weightKg: normalizedWeight,
-        breed:
-          speciesSelection.speciesDisplayName.trim() ||
-          speciesSelection.speciesDetailKey.trim() ||
-          null,
+        breed: speciesDetailKey === UNKNOWN_BREED ? null : speciesDetailKey.trim() || null,
         gender,
         neutered,
         likes,
@@ -1901,7 +1770,7 @@ export default function PetCreateScreen() {
     adoptionDate,
     birthDate,
     deathDate,
-    canSubmit,
+    saving, validBasic, invalidWeight,
     dislikes,
     gender,
     hobbies,
@@ -1944,20 +1813,10 @@ export default function PetCreateScreen() {
     () => finalizeDateInput(adoptionDate, setAdoptionDate),
     [adoptionDate, finalizeDateInput],
   );
-  const handleRepresentativeSpeciesChange = useCallback(
-    (value: PetRepresentativeSpeciesKey) => {
-      setRepresentativeSpecies(value);
-      // A subtype from a different species must never leak into the saved record.
-      setSpeciesDetailKey(currentSubtype =>
-        resolveSubtypeAfterSpeciesChange({
-          previousSpeciesKey: representativeSpecies,
-          nextSpeciesKey: value,
-          currentSubtype,
-        }),
-      );
-    },
-    [representativeSpecies],
-  );
+  const handleBreedSelect = useCallback((key: PetRepresentativeSpeciesKey, detail: string) => {
+    setRepresentativeSpecies(key);
+    setSpeciesDetailKey(detail);
+  }, []);
   const handleDeathDateChange = useCallback(
     (text: string) => syncDateInput(setDeathDate, text),
     [syncDateInput],
@@ -2048,6 +1907,8 @@ export default function PetCreateScreen() {
   const goToWelcomeTransition = useCallback(() => {
     if (completionConsumedRef.current) return;
     completionConsumedRef.current = true;
+    // The welcome flow replaces the originating screen, including its menu.
+    closeMoreDrawer();
     setSuccessModalVisible(false);
     clearPetCreateDraft().catch(() => {
       // ignore draft clear errors
@@ -2103,7 +1964,7 @@ export default function PetCreateScreen() {
 
   return (
     <RegistrationSeasonalStyleContext.Provider value={seasonalStyles}>
-      <View style={[styles.screen, seasonalStyles.screen]}>
+      <BreedPickerHost><View style={[styles.screen, seasonalStyles.screen]} onTouchStart={() => { pickerOffset.current = null; }}>
         <View style={styles.topChrome}>
           <AppHeaderLayout testID="pet-create-header" topInset={insets.top}
             subtitle="함께할 아이의 이야기를 시작해요" style={styles.header}>
@@ -2156,6 +2017,7 @@ export default function PetCreateScreen() {
 
         <KeyboardAwareScrollView
           ref={keyboardScrollRef}
+          enabled={!breedSearchVisible}
           bottomOffset={actionLayout.focusedInputBottomOffset}
           disableScrollOnKeyboardHide={false}
           mode="layout"
@@ -2173,6 +2035,7 @@ export default function PetCreateScreen() {
         >
           {step === 1 ? (
             <StepOneForm
+              attempted={attempted} browsingOther={browsingOther} onBrowseChange={setBrowsingOther}
               fontLabel={typographyLabel}
               fontSettingsDisabled={!fontPreferenceHydrated || saving}
               onOpenFontSettings={handleOpenFontSettings}
@@ -2196,11 +2059,9 @@ export default function PetCreateScreen() {
               onAdoptionDateBlur={handleAdoptionDateBlur}
               onOpenAdoptionModal={openAdoptionDateModal}
               representativeSpecies={representativeSpecies}
-              onRepresentativeSpeciesChange={handleRepresentativeSpeciesChange}
+              onBreedSelect={handleBreedSelect}
+              onBreedVisibilityChange={changePickerVisibility}
               speciesDetailKey={speciesDetailKey}
-              onSpeciesDetailKeyChange={setSpeciesDetailKey}
-              onSpeciesDetailFocus={handleFocusVisibleInput}
-              speciesDetailInputRef={speciesDetailInputRef}
               gender={gender}
               onGenderChange={setGender}
               neutered={neutered}
@@ -2208,6 +2069,7 @@ export default function PetCreateScreen() {
             />
           ) : (
             <StepTwoForm
+              weightInvalid={weightAttempted && invalidWeight}
               name={name}
               fontLabel={typographyLabel}
               fontSettingsDisabled={!fontPreferenceHydrated || saving}
@@ -2240,7 +2102,7 @@ export default function PetCreateScreen() {
           )}
         </KeyboardAwareScrollView>
 
-        <KeyboardStickyView>
+        <KeyboardStickyView enabled={!breedSearchVisible}>
           <Animated.View
             style={[
               styles.actionZone,
@@ -2288,7 +2150,7 @@ export default function PetCreateScreen() {
 
               <TouchableOpacity
                 activeOpacity={0.9}
-                disabled={step === 1 ? !canGoNext : !canSubmit}
+                disabled={saving}
                 accessibilityLabel={
                   step === 1
                     ? '다음 등록 단계로 이동'
@@ -2309,7 +2171,7 @@ export default function PetCreateScreen() {
                     backgroundColor: LAVENDER_CTA.background,
                     shadowColor: NEUTRAL_UI_PALETTE.primary,
                   },
-                  (step === 1 ? !canGoNext : !canSubmit)
+                  saving
                     ? styles.buttonDisabled
                     : null,
                 ]}
@@ -2381,7 +2243,7 @@ export default function PetCreateScreen() {
             onPressExitToPrevious();
           }}
         />
-      </View>
+      </View></BreedPickerHost>
     </RegistrationSeasonalStyleContext.Provider>
   );
 }

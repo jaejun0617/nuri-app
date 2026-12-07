@@ -11,11 +11,21 @@ import { ThemeProvider } from 'styled-components/native';
 
 import { createTheme } from '../src/app/theme/theme';
 import PetCreateScreen from '../src/screens/Pets/PetCreateScreen';
+import { profileErrors } from '../src/screens/Pets/profileRequirements';
+import { useUiStore } from '../src/store/uiStore';
 import { loadPetCreateDraft } from '../src/services/local/onboardingDraft';
 import { useAppFontPreference } from '../src/app/providers/AppFontPreferenceProvider';
 import { useTextSizePreference } from '../src/app/providers/ResponsiveTypographyProvider';
 import AppFontSettingsModal from '../src/components/settings/AppFontSettingsModal';
 import FirstPetFontSelectorModal from '../src/components/onboarding/FirstPetFontSelectorModal';
+
+it('requires a date only for memorial profiles and never accepts a blank species choice', () => {
+  expect(profileErrors('누리', '토끼', false, false, '')).toEqual({name: false, breed: false, deathDate: false});
+  expect(profileErrors('누리', '토끼', false, true, ' ').deathDate).toBe(true);
+  expect(profileErrors('누리', '토끼', false, true, '2026-10-01').deathDate).toBe(false);
+  expect(profileErrors(' ', '잘 모르겠어요', false, false, '')).toMatchObject({name: true, breed: true});
+  expect(profileErrors('누리', '우리집 믹스', true, false, '').breed).toBe(true);
+});
 
 jest.mock('../src/app/ui/AppTextInput', () => {
   const ReactModule = jest.requireActual<typeof import('react')>('react');
@@ -130,6 +140,12 @@ async function goToDetails(renderer: TestRenderer.ReactTestRenderer) {
     node => node.props.accessibilityLabel === '다음 등록 단계로 이동',
   );
   if (!next) throw new Error('Next step action missing');
+  await act(async () => renderer.root.findByProps({accessibilityLabel:'고양이'}).props.onPress());
+  await act(async () => next.props.onPress());
+  expect(createPet).not.toHaveBeenCalled();
+  expect(renderer.root.findAllByProps({message:'품종을 선택하거나 직접 입력해 주세요.'}).length).toBeGreaterThan(0);
+  await act(async () => renderer.root.findByProps({accessibilityLabel:'어떤 고양이인가요?'}).props.onPress());
+  await act(async () => renderer.root.findByProps({accessibilityLabel:'믹스묘'}).props.onPress());
   expect(next.props.disabled).toBe(false);
   await act(async () => next.props.onPress());
 }
@@ -194,6 +210,26 @@ describe('pet registration interactions', () => {
     await act(async () => renderer.unmount());
   });
 
+  it('starts unselected and applies the first tapped initial-search result only to the draft', async () => {
+    const renderer = await renderScreen();
+    const button = (label: string) => renderer.root.findByProps({ accessibilityRole: 'button', accessibilityLabel: label });
+    await act(async () => button('어떤 강아지인가요?').props.onPress());
+    const formKeyboardEnabled = () => renderer.root.findByProps({mode: 'layout'}).props.enabled;
+    expect(formKeyboardEnabled()).toBe(false);
+    const nameProps = () => renderer.root.findAllByType(TextInput).find(node => node.props.placeholder === '이름을 입력해 주세요')?.props;
+    const beforeTyping = nameProps();
+    expect(beforeTyping).toBeDefined();
+    await act(async () => renderer.root.findByProps({accessibilityLabel:'이름 검색'}).props.onChangeText('ㅁㅌ'));
+    expect(nameProps()).toBe(beforeTyping);
+    expect(renderer.root.findByProps({keyboardShouldPersistTaps:'always'})).toBeDefined();
+    await act(async () => button('말티즈').props.onPress());
+    expect(formKeyboardEnabled()).toBe(true);
+    expect(renderer.root.findAllByProps({accessibilityLabel:'이름 검색'})).toHaveLength(0);
+    expect(button('말티즈')).toBeDefined();
+    expect(createPet).not.toHaveBeenCalled();
+    await act(async () => renderer.unmount());
+  });
+
   it('centers the photo instruction across the circle instead of shrink-wrapping the label', async () => {
     const renderer = await renderScreen();
     const photo = renderer.root.findByProps({ placeholderText: '사진 추가' });
@@ -236,7 +272,7 @@ describe('pet registration interactions', () => {
     await act(async () => renderer.unmount());
   });
 
-  it.each(['좋아하는 것 (최소 1개)', '싫어하는 것 (최소 1개)', '취미 (최소 1개)'])(
+  it.each(['좋아하는 것 (선택)', '싫어하는 것 (선택)', '취미 (선택)'])(
     '%s adds a normalized chip and refocuses the cleared input',
     async label => {
       const renderer = await renderScreen();
@@ -277,7 +313,7 @@ describe('pet registration interactions', () => {
     await goToDetails(renderer);
     mockScrollTo.mockClear();
     const input = () => renderer.root.findAllByType(TextInput).find(
-      node => node.props.accessibilityLabel === '태그 (최소 1개)',
+      node => node.props.accessibilityLabel === '태그 (선택)',
     );
     jest.spyOn(Keyboard, 'isVisible').mockReturnValue(false);
     await act(async () => input()?.props.onChangeText('QA closed'));
@@ -340,22 +376,27 @@ describe('pet registration interactions', () => {
     const saved = { id: 'saved-qa', name: 'QA Nuri', breed: '실제 저장 품종', gender: 'female' as const, birthDate: '2023-09-06' };
     jest.mocked(fetchMyPets).mockResolvedValue([saved]);
     const dismiss = jest.spyOn(Keyboard, 'dismiss');
+    useUiStore.getState().openMoreDrawer();
+    useUiStore.getState().preserveMoreDrawerReturnPosition(240);
     const renderer = await renderScreen();
     await goToDetails(renderer);
-    for (const label of ['좋아하는 것 (최소 1개)', '싫어하는 것 (최소 1개)', '취미 (최소 1개)', '태그 (최소 1개)']) {
-      const input = () => renderer.root.findAllByType(TextInput).find(node => node.props.accessibilityLabel === label);
-      await act(async () => input()?.props.onChangeText('QA'));
-      await act(async () => input()?.props.onSubmitEditing());
-    }
     const submit = renderer.root.findAllByType(TouchableOpacity).find(node => node.props.accessibilityLabel === '반려동물 등록 완료');
     if (!submit || submit.props.disabled) throw new Error('Valid submit missing');
     await act(async () => { submit.props.onPress(); submit.props.onPress(); });
     expect(createPet).toHaveBeenCalledTimes(1);
+    expect(createPet).toHaveBeenCalledWith(expect.objectContaining({weightKg:null, gender:'unknown', neutered:null, likes:[], dislikes:[], hobbies:[], tags:[], breed:'믹스묘'}));
     await act(async () => finish(saved));
     const receipt = renderer.root.findByType(PetRegistrationCompleteModal);
     expect(receipt.props.visible).toBe(true);
     expect(receipt.props.pet).toEqual(saved);
     expect(dismiss).toHaveBeenCalled();
+    expect(useUiStore.getState()).toMatchObject({
+      moreDrawerOpen: true, moreDrawerRestorePending: true, moreDrawerScrollOffset: 240,
+    });
+    await act(async () => receipt.props.onStart());
+    expect(useUiStore.getState()).toMatchObject({
+      moreDrawerOpen: false, moreDrawerRestorePending: false, moreDrawerScrollOffset: 0,
+    });
     await act(async () => renderer.unmount());
   });
 
@@ -364,11 +405,6 @@ describe('pet registration interactions', () => {
     jest.mocked(createPet).mockImplementation(() => new Promise(resolve => { finish = resolve; }));
     const renderer = await renderScreen();
     await goToDetails(renderer);
-    for (const label of ['좋아하는 것 (최소 1개)', '싫어하는 것 (최소 1개)', '취미 (최소 1개)', '태그 (최소 1개)']) {
-      const input = () => renderer.root.findAllByType(TextInput).find(node => node.props.accessibilityLabel === label);
-      await act(async () => input()?.props.onChangeText('QA'));
-      await act(async () => input()?.props.onSubmitEditing());
-    }
     const submit = renderer.root.findAllByType(TouchableOpacity).find(node => node.props.accessibilityLabel === '반려동물 등록 완료');
     await act(async () => { submit?.props.onPress(); });
     mockAuthState.session.user.id = 'different-owner';

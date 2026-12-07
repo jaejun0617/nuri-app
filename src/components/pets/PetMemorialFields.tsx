@@ -94,7 +94,7 @@ export default memo(function PetMemorialFields({
               fontWeight: '800',
             }}
           >
-            무지개다리를 건넌 날짜
+            별이 된 날
           </AppText>
           <TouchableOpacity
             activeOpacity={0.88}

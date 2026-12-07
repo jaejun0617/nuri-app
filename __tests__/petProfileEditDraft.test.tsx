@@ -53,7 +53,7 @@ jest.mock('../src/components/icons/NuriFeatherIcon', () => 'Icon');
 describe('profile photo draft and confirmed snapshot handoff', () => {
   let tree: Renderer.ReactTestRenderer | undefined;
   const originalStore = usePetStore.getState();
-  const pet: Pet = { id: 'qa-pet-a', name: 'QA Pet', species: 'dog', speciesKey: 'DOG', themeColor: '#1234AA', avatarPath: 'qa/old.jpg', avatarUrl: 'https://example.test/old.jpg' };
+  const pet: Pet = { id: 'qa-pet-a', name: 'QA Pet', breed: '말티즈', species: 'dog', speciesKey: 'DOG', themeColor: '#1234AA', avatarPath: 'qa/old.jpg', avatarUrl: 'https://example.test/old.jpg' };
   const localUri = 'file:///qa/new.jpg';
   const mount = async () => { await act(async () => { tree = Renderer.create(<PetProfileEditScreen />); }); };
   const photo = () => {
@@ -79,6 +79,42 @@ describe('profile photo draft and confirmed snapshot handoff', () => {
     if (tree) await act(async () => tree?.unmount());
     tree = undefined;
     usePetStore.setState(originalStore);
+  });
+  it.each(['우리집 믹스', '리트리버', '몰티즈'])('preserves %s on cancel and an unrelated save', async (saved) => {
+    const original = {...pet, breed:saved, speciesDisplayName:saved};
+    usePetStore.setState({pets:[original]});
+    await mount();
+    const press = async (role:string,label:string) => {
+      if (!tree) throw Error('PROFILE_NOT_MOUNTED');
+      const target = tree.root.findByProps({accessibilityRole:role,accessibilityLabel:label});
+      await act(async () => target.props.onPress());
+    };
+    expect(tree?.root.findByProps({accessibilityLabel:saved})).toBeDefined();
+    await press('tab','그 외');
+    await press('button','어떤 동물인가요?');
+    await act(async () => tree?.root.findByProps({accessibilityLabel:'이름 검색'}).props.onChangeText('토끼'));
+    await press('button','토끼');
+    expect(tree?.root.findByProps({accessibilityLabel:'토끼'})).toBeDefined();
+    await act(async () => tree?.root.findByProps({testID:'pet-edit-back'}).props.onPress());
+    await act(async () => tree?.unmount());
+    await mount();
+    expect(tree?.root.findByProps({accessibilityLabel:saved})).toBeDefined();
+    expect(usePetStore.getState().pets).toEqual([original]);
+    expect(updatePet).not.toHaveBeenCalled();
+    jest.mocked(fetchMyPets).mockResolvedValueOnce([original]);
+    await act(async () => photo().props.onPress());
+    await act(async () => tree?.root.findByType(CtaButton).props.onPress());
+    expect(updatePet).toHaveBeenCalledTimes(1);
+    expect(updatePet).toHaveBeenCalledWith(expect.objectContaining({ breed: saved, speciesDisplayName: saved }));
+  });
+  it('does not upload or save when an existing profile has no breed', async () => {
+    usePetStore.setState({pets: [{...pet, breed: null}]});
+    await mount();
+    await act(async () => photo().props.onPress());
+    await act(async () => tree?.root.findByType(CtaButton).props.onPress());
+    expect(uploadPetAvatar).not.toHaveBeenCalled();
+    expect(updatePet).not.toHaveBeenCalled();
+    expect(usePetStore.getState().pets[0].breed).toBeNull();
   });
   it('uses menu glass and the shared header without modifying the profile', async () => {
     await mount();

@@ -38,6 +38,7 @@ type RecordStatus =
 
 type FrequentRecordsSectionProps = {
   walkStartsGps?: boolean;
+  onOpenWalkHistory?: () => void;
   footer?: React.ReactNode;
   petTheme: PetTheme;
   records: ReadonlyArray<MemoryRecord>;
@@ -64,11 +65,13 @@ function RecordSummaryCard({
   accentColor,
   onPress,
   gpsWalk = false,
+  walkHistory = false,
 }: {
   item: FrequentRecordSummary;
   accentColor: string;
   onPress: () => void;
   gpsWalk?: boolean;
+  walkHistory?: boolean;
 }) {
   const { fontScale } = useWindowDimensions();
   const contentTextStyle = useHomeContentTextStyle();
@@ -84,7 +87,7 @@ function RecordSummaryCard({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={gpsWalk ? '산책 시작 화면 열기' : accessibilityLabel}
+      accessibilityLabel={walkHistory ? '산책 기록 보기' : gpsWalk ? '산책 시작 화면 열기' : accessibilityLabel}
       testID={gpsWalk ? 'home-first-walk' : undefined}
       onPress={onPress}
       style={({ pressed }) => [
@@ -124,7 +127,7 @@ function RecordSummaryCard({
             style={[styles.recordLabel, contentTextStyle]}
             numberOfLines={1}
           >
-            {meta.label}
+            {walkHistory ? '산책 기록' : meta.label}
           </AppText>
         </View>
         <View style={styles.recordTimeSlot}>
@@ -165,6 +168,7 @@ function FrequentRecordsSectionBase({
   onPressAll,
   footer,
   walkStartsGps = false,
+  onOpenWalkHistory,
 }: FrequentRecordsSectionProps) {
   const petName = usePetDisplayName();
   const isScreenFocused = useIsFocused();
@@ -241,8 +245,9 @@ function FrequentRecordsSectionBase({
               key={item.category}
               item={item}
               accentColor={petTheme.primary}
-              onPress={() => onPressCategory(item.category)}
-              gpsWalk={walkStartsGps && item.category === 'walk'}
+              onPress={item.category === 'walk' && onOpenWalkHistory ? onOpenWalkHistory : () => onPressCategory(item.category)}
+              gpsWalk={walkStartsGps && !onOpenWalkHistory && item.category === 'walk'}
+              walkHistory={!!onOpenWalkHistory && item.category === 'walk'}
             />
           ))}
         </View>

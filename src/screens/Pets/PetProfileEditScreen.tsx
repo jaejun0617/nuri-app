@@ -25,6 +25,7 @@ import React, {
 } from 'react';
 import {
   AppState,
+  Keyboard,
   type TextInputContentSizeChangeEvent,
   TouchableOpacity,
   View,
@@ -44,6 +45,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import Feather from '../../components/icons/NuriFeatherIcon';
+import PetProfileStatusIcon from '../../components/pets/PetProfileStatusIcon';
 import Animated, {
   interpolate,
   useAnimatedStyle,
@@ -70,13 +72,13 @@ import {
   type PetMemorialChoice,
 } from '../../services/pets/memorial';
 import { PetDateColumn, PetDateRow } from './PetDateFields';
+import BreedPicker, { BreedPickerHost } from './BreedPicker';
+import { profileErrors, invalidField, FieldHint } from './profileRequirements';
+import { savedBreedLabel, UNKNOWN_BREED } from '../../services/pets/breedSearch';
 import {
   buildPetSpeciesSelection,
   deriveRepresentativeSpeciesKey,
-  getPetSpeciesQuickDetailOptions,
   getRepresentativeSpeciesOption,
-  PET_REPRESENTATIVE_SPECIES_OPTIONS,
-  resolveSubtypeAfterSpeciesChange,
   type PetRepresentativeSpeciesKey,
 } from '../../services/pets/species';
 import {
@@ -140,7 +142,7 @@ const PROFILE_STATUS_COPY: Record<
   },
   memorial: {
     title: '추억으로 함께해요',
-    description: '추모 프로필과 무지개다리 날짜를 함께 기록해요',
+    description: '함께한 시간을 추억으로 간직해요',
   },
 };
 
@@ -402,7 +404,7 @@ export default function PetProfileEditScreen() {
         speciesDisplayName: pet.speciesDisplayName,
       }),
     );
-    setSpeciesDetailKey(pet.speciesDisplayName ?? pet.speciesDetailKey ?? '');
+    setSpeciesDetailKey(savedBreedLabel(pet));
     setBirthDate(toDisplayYmd(pet.birthDate));
     setAdoptionDate(toDisplayYmd(pet.adoptionDate));
     setDeathDate(toDisplayYmd(pet.deathDate));
@@ -443,6 +445,10 @@ export default function PetProfileEditScreen() {
   const originalName = useMemo(() => pet?.name?.trim() ?? '', [pet?.name]);
   const remainingNameChanges = Math.max(0, NAME_CHANGE_LIMIT - nameChangeCount);
   const isNameChanged = trimmedName.length > 0 && trimmedName !== originalName;
+  const [attempted, setAttempted] = useState(false);
+  const [browsingOther, setBrowsingOther] = useState(false);
+  const errors = profileErrors(name, speciesDetailKey, browsingOther, memorialChoice === 'memorial', deathDate);
+  const validBasic = !Object.values(errors).some(Boolean);
   const canEditName = remainingNameChanges > 0 || !originalName;
 
   const avatarSourceUri = useMemo(
@@ -567,29 +573,17 @@ export default function PetProfileEditScreen() {
     }
   }, []);
 
-  const handleRepresentativeSpeciesChange = useCallback(
-    (value: PetRepresentativeSpeciesKey) => {
-      setRepresentativeSpecies(value);
-      // Preserve legacy values on hydrate, but clear incompatible detail on an explicit species change.
-      setSpeciesDetailKey(currentSubtype =>
-        resolveSubtypeAfterSpeciesChange({
-          previousSpeciesKey: representativeSpecies,
-          nextSpeciesKey: value,
-          currentSubtype,
-        }),
-      );
-    },
-    [representativeSpecies],
-  );
+  const handleBreedSelect = useCallback((key: PetRepresentativeSpeciesKey, detail: string) => {
+    setRepresentativeSpecies(key);
+    setSpeciesDetailKey(detail);
+  }, []);
 
   const onSubmit = useCallback(async () => {
     if (!pet || !sessionUserId || submittingRef.current) return;
     const currentScope = scopeRef.current;
     const isCurrent = () => mountedRef.current && scopeRef.current === currentScope;
-    if (!trimmedName) {
-      Alert.alert('이름을 입력해 주세요.');
-      return;
-    }
+    setAttempted(true);
+    if (!validBasic) { Keyboard.dismiss(); return; }
 
     if (isNameChanged && remainingNameChanges <= 0) {
       Alert.alert(
@@ -622,13 +616,13 @@ export default function PetProfileEditScreen() {
 
       const speciesSelection = buildPetSpeciesSelection(
         representativeSpecies,
-        speciesDetailKey,
+        speciesDetailKey === UNKNOWN_BREED ? '' : speciesDetailKey,
       );
       const taxonomyChanged =
         representativeSpecies !==
           deriveRepresentativeSpeciesKey({ ...pet, species: pet.species }) ||
         speciesDetailKey !==
-          (pet.speciesDisplayName ?? pet.speciesDetailKey ?? '');
+          (savedBreedLabel(pet));
 
       await updatePet({
         petId: pet.id,
@@ -651,7 +645,7 @@ export default function PetProfileEditScreen() {
             ? normalizeYmdOrNull(displayDeathDate)
             : null,
         weightKg: normalizeWeightOrNull(weightKg),
-        breed: taxonomyChanged ? speciesDetailKey.trim() || null : pet.breed,
+        breed: taxonomyChanged ? (speciesDetailKey === UNKNOWN_BREED ? null : speciesDetailKey.trim() || null) : pet.breed,
         gender,
         neutered,
         hobbies: normalizeTextList(hobbiesText),
@@ -697,6 +691,7 @@ export default function PetProfileEditScreen() {
     hobbiesText,
     imageType,
     imageUri,
+    validBasic,
     isNameChanged,
     likesText,
     displayDeathDate,
@@ -735,9 +730,6 @@ export default function PetProfileEditScreen() {
     },
   });
   const representativeOption = getRepresentativeSpeciesOption(
-    representativeSpecies,
-  );
-  const quickDetailOptions = getPetSpeciesQuickDetailOptions(
     representativeSpecies,
   );
   const normalizedBirthDate = useMemo(
@@ -813,7 +805,7 @@ export default function PetProfileEditScreen() {
   }
 
   return (
-    <View style={[styles.screen, seasonalStyles.screen]}>
+    <BreedPickerHost><View style={[styles.screen, seasonalStyles.screen]}>
       <AppHeaderLayout testID="pet-edit-header" topInset={insets.top}
         subtitle="아이의 새로운 모습을 프로필에 담아요"
         style={styles.header}
@@ -936,14 +928,13 @@ export default function PetProfileEditScreen() {
                   ]}
                   onPress={() => setMemorialChoice(option.key)}
                 >
-                  <Feather
+                  <PetProfileStatusIcon
+                    memorial={option.key === 'memorial'}
                     color={
                       active
                         ? NEUTRAL_UI_PALETTE.primary
                         : profileEditVisual.palette.neutralIconColor
                     }
-                    name="heart"
-                    size={18}
                   />
                   <AppText
                     preset="unifiedLabel"
@@ -975,11 +966,11 @@ export default function PetProfileEditScreen() {
                 preset="unifiedMeta"
                 style={[styles.label, seasonalStyles.secondaryText]}
               >
-                무지개다리를 건넌 날짜
+                별이 된 날
               </AppText>
               <TouchableOpacity
                 activeOpacity={0.88}
-                style={[styles.input, seasonalStyles.control]}
+                style={[styles.input, seasonalStyles.control, attempted && errors.deathDate && invalidField]}
                 onPress={openDeathDateModal}
               >
                 <AppTextInput
@@ -1006,6 +997,7 @@ export default function PetProfileEditScreen() {
               >
                 {deathDate || 'YYYY.MM.DD 또는 YYYY-MM-DD'}
               </AppText>
+                {attempted && errors.deathDate && <FieldHint message="별이 된 날을 선택해 주세요." />}
             </View>
           ) : null}
         </View>
@@ -1054,9 +1046,11 @@ export default function PetProfileEditScreen() {
                 seasonalStyles.control,
                 seasonalStyles.primaryText,
                 !canEditName ? styles.inputDisabled : null,
+                attempted && errors.name && invalidField,
               ]}
               returnKeyType="next"
             />
+            {attempted && errors.name && <FieldHint message="반려동물 이름을 입력해 주세요." />}
             <AppText
               preset="unifiedMeta"
               style={[styles.inputHint, seasonalStyles.secondaryText]}
@@ -1090,11 +1084,6 @@ export default function PetProfileEditScreen() {
                   editable={false}
                   pointerEvents="none"
                 />
-                <Feather
-                  name="calendar"
-                  size={16}
-                  color={profileEditVisual.palette.neutralIconColor}
-                />
               </TouchableOpacity>
             </PetDateColumn>
 
@@ -1121,123 +1110,11 @@ export default function PetProfileEditScreen() {
                   editable={false}
                   pointerEvents="none"
                 />
-                <Feather
-                  name="calendar"
-                  size={16}
-                  color={profileEditVisual.palette.neutralIconColor}
-                />
               </TouchableOpacity>
             </PetDateColumn>
           </PetDateRow>
 
-          <View style={styles.fieldBlock}>
-            <AppText
-              preset="unifiedMeta"
-              style={[styles.label, seasonalStyles.secondaryText]}
-            >
-              대표 동물
-            </AppText>
-            <View style={styles.segmentWrap}>
-              {PET_REPRESENTATIVE_SPECIES_OPTIONS.map(option => {
-                const active = representativeSpecies === option.key;
-                return (
-                  <TouchableOpacity
-                    key={option.key}
-                    activeOpacity={0.92}
-                    style={[
-                      styles.segmentChip,
-                      styles.segmentChipWide,
-                      seasonalStyles.control,
-                      active ? styles.segmentChipActive : null,
-                      active ? { backgroundColor: NEUTRAL_UI_PALETTE.tint } : null,
-                    ]}
-                    onPress={() =>
-                      handleRepresentativeSpeciesChange(option.key)
-                    }
-                  >
-                    <AppText
-                      preset="unifiedMeta"
-                      style={[
-                        styles.segmentChipText,
-                        seasonalStyles.secondaryText,
-                        active ? styles.segmentChipTextActive : null,
-                        active ? { color: NEUTRAL_UI_PALETTE.deep } : null,
-                      ]}
-                    >
-                      {option.label}
-                    </AppText>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-            <AppText
-              preset="unifiedMeta"
-              style={[styles.inputHint, seasonalStyles.secondaryText]}
-            >
-              {representativeOption.description}
-            </AppText>
-          </View>
-
-          <View style={styles.fieldBlock}>
-            <AppText
-              preset="unifiedMeta"
-              style={[styles.label, seasonalStyles.secondaryText]}
-            >
-              {representativeOption.detailLabel}
-            </AppText>
-            {quickDetailOptions.length > 0 ? (
-              <View style={styles.segmentWrap}>
-                {quickDetailOptions.map(option => {
-                  const active = speciesDetailKey.trim() === option.label;
-                  return (
-                    <TouchableOpacity
-                      key={option.detailKey}
-                      activeOpacity={0.92}
-                      style={[
-                        styles.quickChip,
-                        seasonalStyles.control,
-                        active ? styles.quickChipActive : null,
-                        active ? { backgroundColor: NEUTRAL_UI_PALETTE.tint } : null,
-                      ]}
-                      onPress={() => setSpeciesDetailKey(option.label)}
-                    >
-                      <AppText
-                        preset="unifiedMeta"
-                        style={[
-                          styles.quickChipText,
-                          seasonalStyles.secondaryText,
-                          active ? styles.quickChipTextActive : null,
-                          active ? { color: NEUTRAL_UI_PALETTE.deep } : null,
-                        ]}
-                      >
-                        {option.label}
-                      </AppText>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-            ) : null}
-            <View style={[styles.searchInputWrap, seasonalStyles.control]}>
-              <AppTextInput
-                value={speciesDetailKey}
-                onChangeText={setSpeciesDetailKey}
-                placeholder={representativeOption.placeholders.detail}
-                placeholderTextColor={
-                  profileEditVisual.palette.placeholderTextColor
-                }
-                style={[styles.searchInput, seasonalStyles.primaryText]}
-                autoCapitalize="none"
-                returnKeyType={
-                  representativeOption.showBreedField ? 'next' : 'done'
-                }
-              />
-              <Feather
-                name="search"
-                size={16}
-                color={profileEditVisual.palette.neutralIconColor}
-              />
-            </View>
-          </View>
+          <BreedPicker key={pet.id} onBrowseChange={setBrowsingOther} invalid={attempted && errors.breed} species={representativeSpecies} detail={speciesDetailKey} onSelect={handleBreedSelect} />
 
           <View style={styles.row}>
             <View style={styles.col}>
@@ -1673,7 +1550,7 @@ export default function PetProfileEditScreen() {
 
       <DatePickerModal
         visible={dateModalTarget !== null}
-        title="날짜 선택"
+        title={dateModalTarget === 'death' ? '별이 된 날 선택' : '날짜 선택'}
         initialDate={dateModalInitialValue}
         maximumDate={new Date()}
         directInputLabel="날짜 직접 입력"
@@ -1712,6 +1589,6 @@ export default function PetProfileEditScreen() {
           }}
         />
       ) : null}
-    </View>
+    </View></BreedPickerHost>
   );
 }
