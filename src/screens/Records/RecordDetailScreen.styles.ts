@@ -57,7 +57,9 @@ const baseStyles = StyleSheet.create({
   scroll: {
     flex: 1,
   },
+  article: { flexGrow: 1 },
   body: {
+    flexGrow: 1,
     paddingTop: 8,
     paddingBottom: 24,
   },
@@ -79,7 +81,7 @@ const baseStyles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.90)',
   },
   returnButton: {
-    marginTop: 12,
+    marginTop: 16,
     marginHorizontal: 12,
     minHeight: 48,
     borderRadius: 16,
@@ -90,11 +92,15 @@ const baseStyles = StyleSheet.create({
     paddingVertical: 10,
   },
   postGlass: {
+    flexGrow: 1,
     marginHorizontal: 12,
     borderRadius: 8,
     overflow: 'hidden',
     padding: 12,
   },
+  fullArticle: { marginHorizontal: 0, paddingHorizontal: 16 },
+  articleFooter: { marginTop: 'auto', paddingTop: 16, gap: 8 },
+  footerHeading: { color: C.ink },
   postGlassAfterPhoto: {
     marginTop: 8,
   },

@@ -17,7 +17,7 @@ import { getRecordCareLabel } from '../../services/records/metadata';
 import React, {
   memo,
   useCallback,
-  useContext,
+
   useEffect,
   useMemo,
   useRef,
@@ -39,7 +39,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { NuriAlert as Alert } from '../../app/ui/NuriAlert';
-import { ToolbarHeightContext } from '../../components/navigation/ToolbarHeightContext';
+
 import type {
   CompositeNavigationProp,
   RouteProp,
@@ -140,10 +140,12 @@ const FeedPostCard = memo(function FeedPostCardView({
   item,
   petName,
   petAvatarUrl,
+  healthReport,
 }: {
   item: MemoryRecord;
   petName: string;
   petAvatarUrl: string | null;
+  healthReport: boolean;
 }) {
   const [previewImageSources, setPreviewImageSources] = useState<
     PreviewImageSource[]
@@ -352,62 +354,93 @@ const FeedPostCard = memo(function FeedPostCardView({
     [imageIndex, imagesResolved, photoHeight, slideWidth],
   );
 
-  return (
-    <View>
-      {imagePaths.length > 0 ? (
-        <View
-          testID="memory-detail-photo-viewport"
-          style={[styles.postImageViewport, { height: photoHeight }]}
-          onLayout={onImageViewportLayout}
-        >
-          <FlatList
-            data={imagePaths.map(image => ({
-              key: image.key,
-              uri:
-                previewImageSources.find(source => source.key === image.key)
-                  ?.uri ?? '',
-            }))}
-            horizontal
-            pagingEnabled
-            keyExtractor={previewImage => previewImage.key}
-            renderItem={renderPreviewImage}
-            showsHorizontalScrollIndicator={false}
-            onMomentumScrollEnd={onMomentumEnd}
-            removeClippedSubviews={false}
-            extraData={{ imagesResolved, photoHeight }}
-          />
-          {imagePaths.length > 1 ? (
-            <View style={styles.postImagePager}>
-              <AppText preset="unifiedMeta" style={styles.postImagePagerText}>
-                {Math.min(imageIndex + 1, imagePaths.length)} /{' '}
-                {imagePaths.length}
-              </AppText>
-            </View>
-          ) : null}
-          {imagePaths.length > 1 ? (
-            <View style={styles.imageDots} pointerEvents="none">
-              {imagePaths.map((image, index) => (
-                <View
-                  key={image.key}
-                  style={[
-                    styles.imageDot,
-                    {
-                      backgroundColor:
-                        index === imageIndex
-                          ? '#FFFFFF'
-                          : 'rgba(255,255,255,0.45)',
-                    },
-                  ]}
-                />
-              ))}
-            </View>
-          ) : null}
+  const moodAndTags = moodMeta || item.tags.length ? (
+    <>
+      {moodMeta ? (
+        <View style={styles.postMoodRow}>
+          <TimelineArtwork name={item.emotion??'neutral'} size={20} />
+          <AppText preset="unifiedMeta" style={styles.postMoodLabel}>
+            {moodMeta.label}
+          </AppText>
         </View>
       ) : null}
 
+      {item.tags.length ? (
+        <View style={styles.tags}>
+          {Array.from(new Set(item.tags)).map(tag => (
+            <View key={tag} style={styles.tagChip}>
+              <AppText
+                preset="unifiedMeta"
+                styleOverridesPreset
+                style={styles.tagText}
+              >
+                {tag.startsWith('#') ? tag : `#${tag}`}
+              </AppText>
+            </View>
+          ))}
+        </View>
+      ) : null}
+    </>
+  ) : null;
+
+  const photos = imagePaths.length > 0 ? (
+    <View
+      testID="memory-detail-photo-viewport"
+      style={[styles.postImageViewport, { height: photoHeight }]}
+      onLayout={onImageViewportLayout}
+    >
+      <FlatList
+        data={imagePaths.map(image => ({
+          key: image.key,
+          uri:
+            previewImageSources.find(source => source.key === image.key)
+              ?.uri ?? '',
+        }))}
+        horizontal
+        pagingEnabled
+        keyExtractor={previewImage => previewImage.key}
+        renderItem={renderPreviewImage}
+        showsHorizontalScrollIndicator={false}
+        onMomentumScrollEnd={onMomentumEnd}
+        removeClippedSubviews={false}
+        extraData={{ imagesResolved, photoHeight }}
+      />
+      {imagePaths.length > 1 ? (
+        <View style={styles.postImagePager}>
+          <AppText preset="unifiedMeta" style={styles.postImagePagerText}>
+            {Math.min(imageIndex + 1, imagePaths.length)} /{' '}
+            {imagePaths.length}
+          </AppText>
+        </View>
+      ) : null}
+      {imagePaths.length > 1 ? (
+        <View style={styles.imageDots} pointerEvents="none">
+          {imagePaths.map((image, index) => (
+            <View
+              key={image.key}
+              style={[
+                styles.imageDot,
+                {
+                  backgroundColor:
+                    index === imageIndex
+                      ? '#FFFFFF'
+                      : 'rgba(255,255,255,0.45)',
+                },
+              ]}
+            />
+          ))}
+        </View>
+      ) : null}
+    </View>
+  ) : null;
+
+  return (
+    <View style={styles.article}>
+      {healthReport ? photos : null}
+
       <View
         testID="memory-detail-post-glass"
-        style={[styles.postGlass, imagePaths.length > 0 && styles.postGlassAfterPhoto]}
+        style={[styles.postGlass, !healthReport && styles.fullArticle, healthReport && imagePaths.length > 0 && styles.postGlassAfterPhoto]}
       >
         <MenuGlassSurface radius={8} />
         <View style={styles.postHeader}>
@@ -471,6 +504,7 @@ const FeedPostCard = memo(function FeedPostCardView({
           >
             {item.title.trim()}
           </AppText>
+          {!healthReport ? photos : null}
 
           {contentText ? (
             <AppText
@@ -496,30 +530,7 @@ const FeedPostCard = memo(function FeedPostCardView({
               {item.category === 'health' || item.subCategory === 'hospital' ? '병원·건강 비용' : item.subCategory === 'grooming' ? '미용 비용' : item.subCategory === 'bathing' ? '목욕·위생 비용' : '구매 가격'} {priceText}
             </AppText>
           ) : null}
-          {moodMeta ? (
-            <View style={styles.postMoodRow}>
-              <TimelineArtwork name={item.emotion??'neutral'} size={20} />
-              <AppText preset="unifiedMeta" style={styles.postMoodLabel}>
-                {moodMeta.label}
-              </AppText>
-            </View>
-          ) : null}
-
-          {item.tags.length ? (
-            <View style={styles.tags}>
-              {Array.from(new Set(item.tags)).map(tag => (
-                <View key={tag} style={styles.tagChip}>
-                  <AppText
-                    preset="unifiedMeta"
-                    styleOverridesPreset
-                    style={styles.tagText}
-                  >
-                    {tag.startsWith('#') ? tag : `#${tag}`}
-                  </AppText>
-                </View>
-              ))}
-            </View>
-          ) : null}
+          {healthReport ? moodAndTags : null}
 
           {item.category === 'health' && item.metadata?.health?.care ? (
             <View style={{ gap: 8, marginTop: 16 }}>
@@ -533,6 +544,14 @@ const FeedPostCard = memo(function FeedPostCardView({
             </View>
           ) : null}
         </View>
+        {!healthReport && moodAndTags ? (
+          <View testID="memory-detail-footer" style={styles.articleFooter}>
+            {moodMeta ? (
+              <AppText preset="unifiedLabel" style={styles.footerHeading}>오늘 어땠나요?</AppText>
+            ) : null}
+            {moodAndTags}
+          </View>
+        ) : null}
       </View>
       <Modal
         visible={expandedImage !== null}
@@ -626,7 +645,7 @@ function DetailHeader({
 
 export default function RecordDetailScreen() {
   const insets = useSafeAreaInsets();
-  const toolbarHeight = useContext(ToolbarHeightContext);
+
   const seasonColors = { statsValue: C.primary, selectedCategory: C.primary };
   const navigation = useNavigation<TimelineNav>();
   const route = useRoute<Route>();
@@ -1040,7 +1059,7 @@ export default function RecordDetailScreen() {
         style={styles.scroll}
         contentContainerStyle={[
           styles.body,
-          { paddingBottom: (toolbarHeight ?? insets.bottom) + 16 },
+          { paddingBottom: insets.bottom + 16 },
         ]}
         showsVerticalScrollIndicator={false}
       >
@@ -1054,6 +1073,7 @@ export default function RecordDetailScreen() {
           item={record}
           petName={petName}
           petAvatarUrl={petAvatarUrl}
+          healthReport={isHealthDetail}
         />
         {isHealthDetail ? null : (
           <CtaButton

@@ -24,6 +24,7 @@ import { LAVENDER_CTA } from '../src/app/theme/tokens/productAccent';
 import { TIMELINE_TYPE as T } from '../src/theme/timelineDesign';
 import type { SeasonKey } from '../src/theme/seasonal/season';
 import { ToolbarHeightContext } from '../src/components/navigation/ToolbarHeightContext';
+import { isRootTabBarVisible } from '../src/navigation/navigationTransitionPolicy';
 import { deleteMemoryWithFile } from '../src/services/supabase/memories';
 import { walkRecordRepository } from '../src/services/walk/server/supabaseWalkRecordRepository';
 import type { WalkMemorySourceSummary, WalkRecordView } from '../src/services/walk/server/recordRepository';
@@ -172,6 +173,8 @@ describe('memory detail rendered contract', () => {
     mockSeason = 'autumn';
     mockRecord.imagePaths = [];
     mockRecord.category = 'other';
+    mockRecord.emotion = undefined;
+    mockRecord.tags = ['#생활', '#미용'];
     mockWalkSource = undefined;
     mockWalkScope = { ownerId: 'owner', petId: 'pet', generation: 'first', current: () => true };
   });
@@ -266,33 +269,79 @@ describe('memory detail rendered contract', () => {
       size.mockRestore();
     }
   });
-  it('uses one vertical scroll view and reserves the measured overlay toolbar once', async () => {
+  it('fills the viewport without reserving a hidden timeline tab bar', async () => {
+    expect(isRootTabBarVisible('TimelineTab', 'RecordDetail')).toBe(false);
     const tree = await render();
     const scroll = tree.root.findByType(ScrollView);
     expect(scroll.props.testID).toBe('memory-detail-scroll');
-    expect(StyleSheet.flatten(scroll.props.contentContainerStyle).paddingBottom).toBe(88);
+    expect(StyleSheet.flatten(scroll.props.contentContainerStyle)).toMatchObject({ flexGrow: 1, paddingBottom: 16 });
+    expect(StyleSheet.flatten(styles.postGlass)).toMatchObject({ flexGrow: 1 });
   });
 
-  it('keeps the original photo outside the glass and groups the profile, date and story in reading order', async () => {
+  it('places the original photo between title and text inside the full-width article', async () => {
     mockRecord.imagePaths = ['qa/story.jpg'];
     const tree = await render();
     const byId = (id: string) =>
       tree.root.findAllByType(View).find(node => node.props.testID === id)!;
     const photo = byId('memory-detail-photo-viewport');
     const glass = byId('memory-detail-post-glass');
-    expect(photo.parent).toBe(glass.parent);
-    expect(photo.parent?.children.indexOf(photo)).toBeLessThan(glass.parent?.children.indexOf(glass) ?? 0);
+    const order = glass.findAll(node => node === photo || (node.type === Text &&
+      [mockRecord.title, mockRecord.content].includes(node.props.children)));
+    expect(order.map(node => node === photo ? 'photo' : node.props.children)).toEqual([
+      mockRecord.title, 'photo', mockRecord.content,
+    ]);
     expect(photo.findAllByProps({ testID: 'home-reflective-fill' })).toHaveLength(0);
     expect(glass.findAll(node => typeof node.type === 'string' && node.props.testID === 'home-reflective-fill')).toHaveLength(1);
     expect(StyleSheet.flatten(photo.props.style)).toMatchObject({ width: '100%' });
     expect(StyleSheet.flatten(glass.props.style)).toMatchObject({
-      marginTop: 8,
-      marginHorizontal: 12,
+      marginHorizontal: 0,
+      paddingHorizontal: 16,
       padding: 12,
     });
     const story = glass.findAllByType(Text).map(node => node.props.children).join(' ');
     expect(story).toMatch(/누리.*2026\.10\.04.*오후 12:16.*합성 상세 기록.*테스트 기록입니다.*#생활.*#미용/);
     expect(styles.postContentText.fontSize).toBe(T.body.fontSize);
+  });
+
+  it.each([
+    { emotion: 'happy' as const, tags: ['산책'], expected: ['오늘 어땠나요?', '행복해요', '#산책'] },
+    { emotion: 'happy' as const, tags: [], expected: ['오늘 어땠나요?', '행복해요'] },
+    { emotion: undefined, tags: ['산책'], expected: ['#산책'] },
+    { emotion: undefined, tags: [], expected: [] },
+  ])('renders only saved metadata in the article footer: %j', async ({ emotion, tags, expected }) => {
+    Object.assign(mockRecord, { emotion, tags });
+    const tree = await render();
+    const footer = tree.root.findAllByType(View).find(node => node.props.testID === 'memory-detail-footer');
+    expect(Boolean(footer)).toBe(expected.length > 0);
+    const labels = footer?.findAllByType(Text).map(node => node.props.children) ?? [];
+    expect(labels.filter(label => typeof label === 'string' && expected.includes(label))).toEqual(expected);
+    expect(tree.root.findAllByType(Text).filter(node => node.props.children === '오늘 어땠나요?')).toHaveLength(emotion ? 1 : 0);
+  });
+
+  it('starts the story without reserving a photo slot when the article has no photos', async () => {
+    mockRecord.imagePaths = [];
+    const tree = await render();
+    try {
+      const glass = tree.root.findAllByType(View).find(node => node.props.testID === 'memory-detail-post-glass');
+      if (!glass) throw new Error('Missing article');
+      expect(tree.root.findAllByProps({ testID: 'memory-detail-photo-viewport' })).toHaveLength(0);
+      expect(glass.findAllByType(Text).map(node => node.props.children)).toEqual(
+        expect.arrayContaining([mockRecord.title, mockRecord.content]),
+      );
+    } finally { TestRenderer.act(() => tree.unmount()); }
+  });
+
+  it('keeps the health report photo outside the article', async () => {
+    mockRoute.params = { petId: 'pet', memoryId: 'detail', entrySource: 'health_report' };
+    mockRecord.imagePaths = ['qa/story.jpg'];
+    const tree = await render();
+    try {
+      const views = tree.root.findAllByType(View);
+      const photo = views.find(node => node.props.testID === 'memory-detail-photo-viewport');
+      const glass = views.find(node => node.props.testID === 'memory-detail-post-glass');
+      if (!photo || !glass) throw new Error('Missing health report sections');
+      expect(photo.parent).toBe(glass.parent);
+    } finally { TestRenderer.act(() => tree.unmount()); }
   });
 
   it('fits original image proportions without crop and opens a dismissible overlay', async () => {
