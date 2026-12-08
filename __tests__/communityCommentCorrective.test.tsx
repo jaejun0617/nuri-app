@@ -14,6 +14,7 @@ import CtaButton from '../src/app/ui/CtaButton';
 import { createTheme } from '../src/app/theme/theme';
 import CommunityDetailScreen from '../src/screens/Community/CommunityDetailScreen';
 import CommunityCommentsScreen from '../src/screens/Community/CommunityCommentsScreen';
+import CommunityCommentComposer from '../src/screens/Community/components/CommunityCommentComposer';
 import CommentThreadItem from '../src/screens/Community/components/CommentThreadItem';
 import {
   fetchDiscussionSummary,
@@ -29,6 +30,7 @@ import {
 } from '../src/screens/Community/utils/commentViewport';
 
 const mockNavigation = {
+  addListener: jest.fn((_name: string, _callback: (event: { data: { closing: boolean } }) => void) => () => {}),
   setOptions: jest.fn(),
   navigate: jest.fn(),
   goBack: jest.fn(),
@@ -43,17 +45,20 @@ const mockNavigation = {
   dispatch: jest.fn(),
   replace: jest.fn(),
 };
-let mockRoute = {
+let mockRoute: { name: string; key: string; params: {
+  postId: string; postRouteKey: string; focusNewComment?: boolean; composerOwnerId?: string;
+} } = {
   name: 'CommunityDetail',
   key: 'qa-session',
   params: { postId: 'qa-post', postRouteKey: 'parent' },
 };
 const mockRequireLogin = (action: () => void) => action();
+let mockFocused = true;
 jest.mock('@react-navigation/native', () => ({
   ...jest.requireActual('@react-navigation/native'),
   useNavigation: () => mockNavigation,
   usePreventRemove: jest.fn(),
-  useIsFocused: () => true,
+  useIsFocused: () => mockFocused,
   useRoute: () => mockRoute,
 }));
 jest.mock('../src/services/community/discussionRead', () => ({
@@ -153,6 +158,7 @@ describe('community comment corrective rendered contract', () => {
   afterEach(() => jest.restoreAllMocks());
   beforeEach(() => {
     jest.clearAllMocks();
+    mockFocused = true;
     mockRoute = {
       name: 'CommunityDetail',
       key: 'qa-session',
@@ -169,6 +175,48 @@ describe('community comment corrective rendered contract', () => {
       recordPostView: jest.fn(async () => {}),
       submitComment: mockSubmit,
     });
+  });
+  it('does not start a second protected load for the unseen restored parent', async () => {
+    mockFocused = false;
+    const tree = await render();
+    expect(tree.toJSON()).toBeNull();
+    expect(useCommunityStore.getState().fetchPostDetail).not.toHaveBeenCalled();
+    expect(fetchDiscussionSummary).not.toHaveBeenCalled();
+    await TestRenderer.act(async () => tree.unmount());
+  });
+  it.each([
+    { write: false, owner: 'qa-author', expected: 0 },
+    { write: true, owner: 'another-viewer', expected: 0 },
+    { write: true, owner: 'qa-author', expected: 1 },
+  ])('requests focus only after input layout and transition for the writing viewer: %o', async ({ write, owner, expected }) => {
+    mockRoute = { name: 'CommunityComments', key: 'entry', params: {
+      postId: post.id, postRouteKey: 'parent', focusNewComment: write, composerOwnerId: owner,
+    } };
+    const frames = new Map<number, (time: number) => void>();
+    let seq = 0;
+    jest.spyOn(global, 'requestAnimationFrame').mockImplementation((cb: (time: number) => void) => { frames.set(++seq, cb); return seq; });
+    jest.spyOn(global, 'cancelAnimationFrame').mockImplementation((id: number) => { frames.delete(id); });
+    const tree = await render('comments');
+    const composer = tree.root.findByType(CommunityCommentComposer);
+    const focus = jest.fn();
+    composer.props.inputRef.current = { focus, isFocused: () => false };
+    const flush = async () => {
+      await TestRenderer.act(async () => {
+        const pending = [...frames.values()];
+        frames.clear();
+        pending.forEach(fn => fn(0));
+      });
+    };
+    await TestRenderer.act(async () => composer.props.onInputLayout());
+    await flush();
+    expect(focus).not.toHaveBeenCalled();
+    const transition = mockNavigation.addListener.mock.calls.find(([name]) => name === 'transitionEnd')?.[1];
+    await TestRenderer.act(async () => transition?.({ data: { closing: false } }));
+    await flush();
+    await TestRenderer.act(async () => composer.props.onInputLayout());
+    await flush();
+    expect(focus).toHaveBeenCalledTimes(expected);
+    await TestRenderer.act(async () => tree.unmount());
   });
   it.each([
     { category: 'free', title: '기기 폭이 좁아도 끝까지 읽을 수 있어야 하는 합성 제목입니다.', expected: ['자유', '기기 폭이 좁아도 끝까지 읽을 수 있어야 하는 합성 제목입니다.'] },
@@ -451,7 +499,7 @@ describe('community comment corrective rendered contract', () => {
           'CommunityComments',
           expect.objectContaining({ commentId: '1', focusReply: true }),
         );
-        expect(tree.root.findAllByProps({ accessibilityLabel: '답글 입력' }).length).toBeGreaterThan(0);
+        expect(tree.root.findAllByProps({ accessibilityLabel: '답글 입력' })).toHaveLength(0);
         const toggle = (action: '접기' | '펼치기') =>
           tree.root.findByProps({
             accessibilityLabel: `답글 ${total - 1}, ${action}`,
@@ -587,7 +635,7 @@ describe('community comment corrective rendered contract', () => {
           finish = resolve;
         }),
     );
-    const tree = await render();
+    const tree = await render('comments');
     await TestRenderer.act(async () => {
       tree.root.findByType(TextInput).props.onChangeText('합성 댓글');
     });
@@ -628,7 +676,7 @@ describe('community comment corrective rendered contract', () => {
         app_code: 'community_comment_duplicate_recent',
       }),
     });
-    const tree = await render();
+    const tree = await render('comments');
     await TestRenderer.act(async () => {
       tree.root.findByType(TextInput).props.onChangeText('중복 QA');
     });
@@ -666,7 +714,14 @@ describe('community comment corrective rendered contract', () => {
   it('uses one keyboard owner and the same plain seasonal more glyph as memory detail', async () => {
     const tree = await render();
     const owner = tree.root.findByProps({ testID: 'community-comment-keyboard-owner' });
-    expect(owner.findAllByProps({ accessibilityLabel: '댓글 입력' }).length).toBeGreaterThan(0);
+    expect(owner.findAllByProps({ accessibilityLabel: '댓글 입력' })).toHaveLength(0);
+    const write = owner.findByProps({ testID: 'community-open-comment-composer' });
+    expect(write.findAll(node => node.props.children === '첫 댓글을 남겨주세요').length).toBeGreaterThan(0);
+    await TestRenderer.act(async () => { write.props.onPress(); write.props.onPress(); });
+    expect(mockNavigation.navigate).toHaveBeenCalledTimes(1);
+    expect(mockNavigation.navigate).toHaveBeenCalledWith('CommunityComments', expect.objectContaining({
+      focusNewComment: true, composerOwnerId: 'qa-author', focusReply: undefined,
+    }));
     expect(owner.findAllByType(FlatList)).toHaveLength(1);
     expect(tree.root.findByType(FlatList).props).toMatchObject({
       automaticallyAdjustKeyboardInsets: false,

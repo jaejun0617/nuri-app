@@ -3,6 +3,9 @@ import { useStore } from 'zustand';
 import { createStore } from 'zustand/vanilla';
 import type { CommunityComment } from '../../types/community';
 import { useCommunityStore } from '../../store/communityStore';
+import { readDiscussionDraft, saveDiscussionDraft, type DiscussionDraft } from '../../services/local/discussionDraft';
+import { showToast } from '../../store/uiStore';
+import { createRequestId } from '../../utils/requestId';
 import {
   fetchDiscussionSummary,
   fetchDiscussionThreads,
@@ -22,6 +25,7 @@ type ThreadPage = {
 type DiscussionState = {
   submitting: boolean;
   hasDraft: boolean;
+  draftReady: boolean;
   draftResetKey: number;
   selectedId: string | null;
   replyTargetId: string | null;
@@ -46,10 +50,11 @@ const emptyThreads = (): ThreadPage => ({
 });
 
 // Screens observe whether a draft exists, not its text or selection.
-export function createDiscussionSession(postId: string) {
+export function createDiscussionSession(postId: string, viewerId: string | null = null) {
   const store = createStore<DiscussionState>(() => ({
     submitting: false,
     hasDraft: false,
+    draftReady: !viewerId,
     draftResetKey: 0,
     selectedId: null,
     replyTargetId: null,
@@ -77,6 +82,62 @@ export function createDiscussionSession(postId: string) {
   const viewAttempted = { current: false };
   let epoch = 0;
   let alive = true;
+  let restoring: Promise<void> | null = null;
+  let writeWarningShown = false;
+  let intent: { text: string; target: string | null; id: string } | null = null;
+  const parked = new Map<string | null, DiscussionDraft>();
+  function snapshot() {
+    return { text: draft.current, replyTargetId: store.getState().replyTargetId,
+      selection: selection.current, requestId: intent?.id };
+  }
+  function restoreDraft() {
+    if (!viewerId || store.getState().draftReady) return Promise.resolve();
+    if (!restoring) restoring = readDiscussionDraft(viewerId, postId).then(saved => {
+      if (!alive) return;
+      draft.current = saved?.text ?? '';
+      selection.current = saved?.selection;
+      for (const item of saved?.parked ?? []) parked.set(item.replyTargetId, item);
+      if (saved?.requestId) intent = { text: saved.text, target: saved.replyTargetId, id: saved.requestId };
+      store.setState({ draftReady: true, hasDraft: !!saved?.text, replyTargetId: saved?.replyTargetId ?? null });
+    }).finally(() => { restoring = null; });
+    return restoring;
+  }
+  function updateDraft(text: string) {
+    draft.current = text;
+    if (!text || text !== intent?.text || store.getState().replyTargetId !== intent.target) intent = null;
+    if (!viewerId || !store.getState().draftReady) return;
+    saveDiscussionDraft(viewerId, postId, { ...snapshot(), parked: [...parked.values()] })
+      .then(() => { writeWarningShown = false; })
+      .catch(() => {
+        if (alive && !writeWarningShown) {
+          writeWarningShown = true;
+          showToast({ tone: 'warning', message: '댓글 초안을 기기에 저장하지 못했어요.' });
+        }
+      });
+  }
+  function selectDraft(target: string | null) {
+    const old = snapshot();
+    if (!alive || !store.getState().draftReady || target === old.replyTargetId) return;
+    if (old.text) parked.set(old.replyTargetId, old);
+    const next = parked.get(target);
+    parked.delete(target);
+    selection.current = next?.selection;
+    intent = next?.requestId ? { text: next.text, target, id: next.requestId } : null;
+    draft.current = next?.text ?? '';
+    store.setState(s => ({ replyTargetId: target, hasDraft: !!next?.text, draftResetKey: s.draftResetKey + 1 }));
+    updateDraft(draft.current);
+  }
+  async function prepareSubmission(text: string, target: string | null) {
+    if (!viewerId || !store.getState().draftReady || draft.current !== text || store.getState().replyTargetId !== target)
+      throw new Error('DRAFT_CHANGED');
+    if (!intent || intent.text !== text || intent.target !== target)
+      intent = { text, target, id: createRequestId() };
+    const id = intent.id;
+    // Flush the local draft before sending. The server write contract is unchanged.
+    await saveDiscussionDraft(viewerId, postId, { ...snapshot(), parked: [...parked.values()] });
+    if (!alive || intent?.id !== id) throw new Error('DRAFT_CHANGED');
+    return id;
+  }
   const replyRequests = new Map<
     string,
     { cursor: DiscussionCursor | null; anchorId: string | null }
@@ -319,6 +380,10 @@ export function createDiscussionSession(postId: string) {
   return {
     store,
     draft,
+    restoreDraft,
+    prepareSubmission,
+    selectDraft,
+    updateDraft,
     selection,
     submitLock,
     offsets,
@@ -340,6 +405,7 @@ export function createDiscussionSession(postId: string) {
     dispose() {
       alive = false;
       epoch += 1;
+      parked.clear();
       draft.current = '';
       selection.current = undefined;
     },
@@ -379,10 +445,10 @@ export function useDiscussionSession(
   const entry = useMemo(() => {
     const existing = sessions.get(key);
     if (existing) return existing;
-    const created = { session: createDiscussionSession(postId), owners: 0 };
+    const created = { session: createDiscussionSession(postId, viewerId), owners: 0 };
     sessions.set(key, created);
     return created;
-  }, [key, postId]);
+  }, [key, postId, viewerId]);
   useEffect(() => {
     entry.owners += 1;
     return () => {

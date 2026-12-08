@@ -13,6 +13,7 @@ import React, {
 } from 'react';
 import {
   ActivityIndicator,
+  AppState,
   FlatList,
   Keyboard,
   Modal,
@@ -137,6 +138,7 @@ export default function CommunityDiscussionContent({
     null,
   );
   const currentScrollOffsetRef = useRef(0);
+  const followingReturnOffset = useRef<number | null>(null);
   const preparedNavigationTargetKeyRef = useRef<string | null>(null);
   const measuredNavigationTargetKeyRef = useRef<string | null>(null);
   const missingNavigationTargetKeyRef = useRef<string | null>(null);
@@ -145,6 +147,8 @@ export default function CommunityDiscussionContent({
   );
   const focusFrameRef = useRef<number | null>(null);
   const consumedRouteFocusRef = useRef<string | null>(null);
+  const openingComments = useRef(false);
+  const [laidOutComposer, setLaidOutComposer] = useState<string | null>(null);
   const highlightedRowRef = useRef<React.ComponentRef<typeof View> | null>(null);
   const pendingReplyRevealRef = useRef<string | null>(null);
   const listHeightRef = useRef(0);
@@ -175,6 +179,7 @@ export default function CommunityDiscussionContent({
   const commentDraftRef = session.draft;
   const [hasDraft, setHasDraft] = useDiscussionField(session, 'hasDraft');
   const [draftAction, setDraftAction] = useState<DraftAction | null>(null);
+  const [draftReadFailed, setDraftReadFailed] = useState(false);
   const [focusRequest, requestFocus] = useState(0);
   const [openedReplyRouteKey, setOpenedReplyRouteKey] = useState<string | null>(null);
   const initialContentOffset = useMemo(
@@ -240,10 +245,19 @@ export default function CommunityDiscussionContent({
     session,
     'selectedId',
   );
-  const [replyTargetId, setReplyTargetId] = useDiscussionField(
+  const [replyTargetId] = useDiscussionField(
     session,
     'replyTargetId',
   );
+  const composerKey = JSON.stringify([currentUserId, sessionId, postId]);
+  useLayoutEffect(() => {
+    if (isFocused) openingComments.current = false;
+    else {
+      consumedRouteFocusRef.current = route.key;
+      setLaidOutComposer(null);
+      requestFocus(0);
+    }
+  }, [isFocused, route.key]);
   const [expandedRepliesByCommentId, setExpandedRepliesByCommentId] =
     useDiscussionField(session, 'expanded');
   const [commentDeleteTargetId, setCommentDeleteTargetId] = React.useState<
@@ -296,12 +310,23 @@ export default function CommunityDiscussionContent({
         state.detailStatusByPostId[postId] === 'ready' &&
         state.postsById[postId]
       ) {
+        const firstDraftRead = !session.store.getState().draftReady;
+        try {
+          await session.restoreDraft();
+          if (cancelled) return;
+          setDraftReadFailed(false);
+        } catch {
+          if (cancelled) return;
+          setDraftReadFailed(true);
+        }
+        const anchor = notificationCommentId ??
+          (firstDraftRead ? session.store.getState().replyTargetId : null);
         await session.summary(!reuseProtectedDetail);
         if (mode === 'comments')
           await session.threads(
             null,
-            notificationCommentId,
-            !!notificationCommentId,
+            anchor,
+            !!anchor,
           );
       }
     };
@@ -490,7 +515,11 @@ export default function CommunityDiscussionContent({
   }, [cancelComposerFocus, cancelPendingNavigationScroll, navigation]);
 
   const openComments = useCallback(
-    (commentId?: string, focusReply = false) => {
+    (commentId?: string, focusReply = false, focusNewComment = false) => {
+      if (openingComments.current || !isFocused) return;
+      openingComments.current = true;
+      followingReturnOffset.current = currentScrollOffsetRef.current;
+      if (focusNewComment) session.selectDraft(null);
       cancelComposerFocus();
       cancelPendingNavigationScroll();
       Keyboard.dismiss();
@@ -507,6 +536,8 @@ export default function CommunityDiscussionContent({
         postId,
         commentId,
         focusReply: focusReply || undefined,
+        focusNewComment: focusNewComment || undefined,
+        composerOwnerId: focusReply || focusNewComment ? currentUserId ?? undefined : undefined,
         discussionSessionId: sessionId,
         postRouteKey: route.key,
       });
@@ -514,6 +545,9 @@ export default function CommunityDiscussionContent({
     [
       cancelComposerFocus,
       cancelPendingNavigationScroll,
+      currentUserId,
+      isFocused,
+      session,
       navigation,
       postId,
       route.key,
@@ -718,16 +752,16 @@ export default function CommunityDiscussionContent({
         commentSubmitInFlightRef.current = true;
         setCommentSubmitting(true);
         const replyCreateTarget = getCommunityReplyCreateTarget(replyTarget);
-        submitComment(
+        session.prepareSubmission(draft, replyTargetId).then(() => submitComment(
           postId,
           trimmed,
           replyCreateTarget.parentCommentId,
           replyCreateTarget.replyToCommentId,
-        )
+        ))
           .then(() => {
             cancelComposerFocus();
             Keyboard.dismiss();
-            commentDraftRef.current = '';
+            session.updateDraft('');
             setHasDraft(false);
             session.selection.current = undefined;
             setCommentDraftResetKey(previous => previous + 1);
@@ -738,7 +772,7 @@ export default function CommunityDiscussionContent({
                 [parentCommentId]: true,
               }));
             }
-            setReplyTargetId(null);
+            session.selectDraft(null);
             session.refresh(mode);
           })
           .catch(error => {
@@ -763,14 +797,12 @@ export default function CommunityDiscussionContent({
       replyTargetId,
       requireLogin,
       submitComment,
-      commentDraftRef,
       commentSubmitInFlightRef,
       detailStatus,
       mode,
       session,
       setExpandedRepliesByCommentId,
       setHasDraft,
-      setReplyTargetId,
       setCommentSubmitting,
       setCommentDraftResetKey,
     ],
@@ -778,6 +810,7 @@ export default function CommunityDiscussionContent({
 
   const activateReply = useCallback(
     (commentId: string) => {
+      if (!session.store.getState().draftReady) return;
       const target = useCommunityStore.getState().commentEntitiesById[commentId];
       if (target?.postId !== postId || target.status !== 'active') return;
       const threadRootId = getCommunityReplyThreadRootId(target);
@@ -787,11 +820,11 @@ export default function CommunityDiscussionContent({
         );
       }
       setHighlightedCommentId(commentId);
-      setReplyTargetId(commentId);
+      session.selectDraft(commentId);
       if (mode === 'post') openComments(commentId, true);
       else requestFocus(previous => previous + 1);
     },
-    [mode, openComments, postId, setExpandedRepliesByCommentId, setHighlightedCommentId, setReplyTargetId],
+    [mode, openComments, postId, session, setExpandedRepliesByCommentId, setHighlightedCommentId],
   );
 
   const revealReplyInViewport = useCallback(() => {
@@ -825,6 +858,14 @@ export default function CommunityDiscussionContent({
   useEffect(() => {
     if (!isFocused || mode !== 'comments') return undefined;
     const onShow = Keyboard.addListener('keyboardDidShow', revealReplyInViewport);
+    const appState = AppState.addEventListener('change', state => {
+      if (state !== 'active') {
+        consumedRouteFocusRef.current = route.key;
+        pendingReplyRevealRef.current = null;
+        cancelComposerFocus();
+        requestFocus(0);
+      }
+    });
     const onHide = Keyboard.addListener('keyboardDidHide', () => {
       pendingReplyRevealRef.current = null;
     });
@@ -832,11 +873,12 @@ export default function CommunityDiscussionContent({
       pendingReplyRevealRef.current = null;
       onShow.remove();
       onHide.remove();
+      appState.remove();
     };
-  }, [isFocused, mode, revealReplyInViewport]);
+  }, [cancelComposerFocus, isFocused, mode, revealReplyInViewport, route.key]);
 
   useLayoutEffect(() => {
-    if (route.name !== 'CommunityComments' || !route.params.focusReply) return undefined;
+    if (route.name !== 'CommunityComments' || !(route.params.focusReply || route.params.focusNewComment)) return undefined;
     return navigation.addListener('transitionEnd', event => {
       if (!event.data.closing) setOpenedReplyRouteKey(route.key);
     });
@@ -845,17 +887,19 @@ export default function CommunityDiscussionContent({
   useLayoutEffect(() => {
     const focusFromPost =
       route.name === 'CommunityComments' &&
-      route.params.focusReply === true &&
+      !restoredFromRouteSnapshot &&
+      route.params.composerOwnerId === currentUserId &&
+      (route.params.focusNewComment ? replyTargetId === null : route.params.focusReply === true && route.params.commentId === replyTargetId) &&
       openedReplyRouteKey === route.key &&
       commentsStatus === 'ready' &&
-      route.params.commentId === replyTargetId &&
       consumedRouteFocusRef.current !== route.key;
     if (
       !isFocused ||
       mode !== 'comments' ||
       detailStatus !== 'ready' ||
       !currentUserId ||
-      replyTarget?.status !== 'active' ||
+      !discussion.draftReady || laidOutComposer !== composerKey ||
+      (replyTargetId !== null && replyTarget?.status !== 'active') ||
       (!focusFromPost && focusRequest === 0)
     ) return undefined;
 
@@ -880,22 +924,17 @@ export default function CommunityDiscussionContent({
       }
     });
     return cancelComposerFocus;
-  }, [cancelComposerFocus, commentsStatus, currentUserId, detailStatus, focusRequest, isFocused, mode, openedReplyRouteKey, replyTarget, replyTargetId, revealReplyInViewport, route]);
+  }, [cancelComposerFocus, commentsStatus, composerKey, currentUserId, detailStatus, discussion.draftReady, focusRequest, isFocused, laidOutComposer, mode, openedReplyRouteKey, replyTarget, replyTargetId, restoredFromRouteSnapshot, revealReplyInViewport, route]);
 
   const handlePressComment = useCallback(
     (commentId: string) => {
       requireLogin(() => {
         if (commentSubmitInFlightRef.current) return;
-        if (replyTargetId !== commentId && commentDraftRef.current.length > 0) {
-          cancelComposerFocus();
-          Keyboard.dismiss();
-          setDraftAction({ type: 'reply', id: commentId });
-        } else {
-          activateReply(commentId);
-        }
+        if (mode === 'post' && openingComments.current) return;
+        activateReply(commentId);
       });
     },
-    [activateReply, cancelComposerFocus, commentDraftRef, commentSubmitInFlightRef, replyTargetId, requireLogin],
+    [activateReply, commentSubmitInFlightRef, mode, requireLogin],
   );
 
   const handleCancelReply = useCallback(() => {
@@ -905,8 +944,8 @@ export default function CommunityDiscussionContent({
     requestFocus(0);
     Keyboard.dismiss();
     if (commentDraftRef.current.length > 0) setDraftAction({ type: 'reply', id: null });
-    else setReplyTargetId(null);
-  }, [cancelComposerFocus, commentDraftRef, commentSubmitInFlightRef, setReplyTargetId]);
+    else session.selectDraft(null);
+  }, [cancelComposerFocus, commentDraftRef, commentSubmitInFlightRef, session]);
 
   const parentPostRouteKey =
     route.name === 'CommunityComments' ? route.params.postRouteKey : undefined;
@@ -925,15 +964,15 @@ export default function CommunityDiscussionContent({
 
   const discardDraft = useCallback(() => {
     if (!draftAction || commentSubmitInFlightRef.current) return;
-    commentDraftRef.current = '';
+    session.updateDraft('');
     session.selection.current = undefined;
     setHasDraft(false);
     setCommentDraftResetKey(previous => previous + 1);
     setDraftAction(null);
     if (draftAction.type === 'leave') navigation.dispatch(draftAction.action);
     else if (draftAction.id !== null) activateReply(draftAction.id);
-    else setReplyTargetId(null);
-  }, [activateReply, commentDraftRef, commentSubmitInFlightRef, draftAction, navigation, session.selection, setCommentDraftResetKey, setHasDraft, setReplyTargetId]);
+    else session.selectDraft(null);
+  }, [activateReply, commentSubmitInFlightRef, draftAction, navigation, session, setCommentDraftResetKey, setHasDraft]);
 
   const handleToggleCommentLike = useCallback(
     (commentId: string) => {
@@ -1503,10 +1542,10 @@ export default function CommunityDiscussionContent({
 
   const handleCommentDraftChange = useCallback(
     (draft: string) => {
-      commentDraftRef.current = draft;
+      session.updateDraft(draft);
       setHasDraft(draft.length > 0);
     },
-    [commentDraftRef, setHasDraft],
+    [session, setHasDraft],
   );
   const handleNavigateToSignIn = useCallback(() => {
     navigation.navigate('SignIn');
@@ -1633,6 +1672,8 @@ export default function CommunityDiscussionContent({
 
   if (!post) return null;
 
+  const writeCommentLabel = discussion.summaryStatus === 'ready' && discussion.total === 0
+    ? '첫 댓글을 남겨주세요' : '댓글을 남겨주세요';
   return (
     <Animated.View
       testID="community-detail-safe-content"
@@ -1661,7 +1702,15 @@ export default function CommunityDiscussionContent({
             // Removing the reading subtitle can grow the viewport after the IME is shown.
             if (isFocused && changed) revealReplyInViewport();
           }}
+          onContentSizeChange={() => {
+            // The detail viewport can resize as the comment keyboard closes.
+            const offset = followingReturnOffset.current;
+            if (isFocused && mode === 'post' && offset !== null) {
+              flatListRef.current?.scrollToOffset({ offset, animated: false });
+            }
+          }}
           onScrollBeginDrag={() => {
+            followingReturnOffset.current = null;
             cancelPendingNavigationScroll();
             cancelComposerFocus();
             pendingReplyRevealRef.current = null;
@@ -1693,13 +1742,33 @@ export default function CommunityDiscussionContent({
           updateCellsBatchingPeriod={50}
           removeClippedSubviews={false}
           ListHeaderComponent={listHeader ?? undefined}
-          ListFooterComponent={listFooter ?? undefined}
+          ListFooterComponent={<>{listFooter}
+            {mode === 'post' && detailStatus === 'ready' && (
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={writeCommentLabel}
+                testID="community-open-comment-composer"
+                style={[styles.moreCommentsButton, { borderColor: theme.colors.border, backgroundColor: theme.colors.background }]}
+                disabled={!discussion.draftReady || commentSubmitting}
+                onPress={() => requireLogin(() => openComments(undefined, false, true))}>
+                <Feather name="message-circle" size={16} color={theme.colors.textSecondary} />
+                <AppText preset="body" style={{ color: theme.colors.textPrimary }}>
+                  {writeCommentLabel}
+                </AppText>
+                <Feather name="chevron-right" size={15} color={theme.colors.textSecondary} />
+              </TouchableOpacity>
+            )}
+          </>}
           renderItem={renderCommentThread}
         />
 
-        {isFocused && canShowCommentComposer ? (
+        {isFocused && canShowCommentComposer && draftReadFailed && !discussion.draftReady ? (
+          <TouchableOpacity accessibilityRole="button" onPress={() => setDetailReloadKey(v => v + 1)}>
+            <AppText>초안을 불러오지 못했어요. 다시 불러오기</AppText>
+          </TouchableOpacity>
+        ) : null}
+        {mode === 'comments' && isFocused && canShowCommentComposer && discussion.draftReady ? (
           <CommunityCommentComposer
-            key={`${currentUserId ?? 'guest'}:${postId}:${sessionId}`}
+            key={composerKey}
+            onInputLayout={() => setLaidOutComposer(composerKey)}
             replyTargetId={replyTargetId}
             replyTarget={replyTarget}
             currentUserId={currentUserId}

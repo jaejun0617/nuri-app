@@ -263,6 +263,8 @@ export type RootStackParamList = {
     discussionSessionId?: string;
     postRouteKey?: string;
     focusReply?: true;
+    focusNewComment?: true;
+    composerOwnerId?: string;
     restoredFromRouteSnapshot?: true;
   };
   CommunityCreate: undefined;

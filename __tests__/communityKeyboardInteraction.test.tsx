@@ -237,6 +237,7 @@ describe('Community bottom composer', () => {
       discussionSessionId: 'keyboard-session',
       postRouteKey: 'keyboard-session',
       focusReply: true,
+      composerOwnerId: 'keyboard-user',
     });
     await TestRenderer.act(async () => tree.unmount());
   });
@@ -266,15 +267,16 @@ describe('Community bottom composer', () => {
     await TestRenderer.act(async () => tree.unmount());
   });
 
-  it('requires confirmation before reassigning a draft or cancelling a reply', async () => {
+  it('parks a draft on target switch and still confirms explicit discard', async () => {
     const tree = await renderScreen();
     await tap(tree, rootLabel);
     await TestRenderer.act(async () => findInput(tree).props.onChangeText('원래 댓글에 쓸 내용'));
     await tap(tree, replyLabel);
     const confirmation = () => tree.root.findAll(node => node.props.title === '작성 중인 글을 버릴까요?' && typeof node.props.onConfirm === 'function')[0];
-    expect(confirmation()?.props.visible).toBe(true);
-    expect(containsRenderedText(tree, '@root-author')).toBe(true);
-    await TestRenderer.act(async () => confirmation()?.props.onCancel());
+    expect(confirmation()?.props.visible).toBe(false);
+    expect(containsRenderedText(tree, '@reply-author')).toBe(true);
+    expect(findInput(tree).props.value).toBe('');
+    await tap(tree, rootLabel);
     expect(findInput(tree).props.value).toBe('원래 댓글에 쓸 내용');
     await tap(tree, '답글 작성 취소');
     expect(confirmation()?.props.visible).toBe(true);
@@ -349,6 +351,8 @@ describe('Community bottom composer', () => {
       .at(0);
     if (!replyBody) throw new Error('reply body was not rendered');
     await TestRenderer.act(async () => replyBody.props.onPress());
+    expect(findInput(tree).props.value).toBe('');
+    await tap(tree, rootLabel);
     expect(
       tree.root
         .findAllByType(TextInput)

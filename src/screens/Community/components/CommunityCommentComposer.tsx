@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { TextInput, TouchableOpacity, View } from 'react-native';
 import { useTheme } from 'styled-components/native';
 
@@ -23,6 +23,7 @@ type Props = {
   resetKey: number;
   accentColor: string;
   inputRef: React.RefObject<React.ComponentRef<typeof TextInput> | null>;
+  onInputLayout?: () => void;
   onDraftChange: (draft: string) => void;
   onSubmit: (draft: string) => void;
   onCancelReply: () => void;
@@ -40,6 +41,7 @@ export default function CommunityCommentComposer({
   resetKey,
   accentColor,
   inputRef,
+  onInputLayout,
   onDraftChange,
   onSubmit,
   onCancelReply,
@@ -49,18 +51,19 @@ export default function CommunityCommentComposer({
   const { readingScale } = useResponsiveTypography();
   const [draft, setDraft] = useState(initialDraft);
   const [restoredSelection, setRestoredSelection] = useState(initialSelection);
-  const firstResetKeyRef = useRef(resetKey);
+  const [previousReset, setPreviousReset] = useState(resetKey);
   const isReply = replyTargetId !== null;
   const canSubmit =
     !!currentUserId &&
     !commentSubmitting &&
     (!isReply || replyTarget?.status === 'active');
 
-  useEffect(() => {
-    if (firstResetKeyRef.current === resetKey) return;
-    firstResetKeyRef.current = resetKey;
-    setDraft('');
-  }, [resetKey]);
+  // Swap the controlled value before painting, without remounting the native IME owner.
+  if (previousReset !== resetKey) {
+    setPreviousReset(resetKey);
+    setDraft(initialDraft);
+    setRestoredSelection(initialSelection);
+  }
 
   return (
     <View
@@ -131,6 +134,7 @@ export default function CommunityCommentComposer({
       >
         <AppTextInput
           testID="community-comment-input"
+          onLayout={onInputLayout}
           accessibilityLabel={isReply ? '답글 입력' : '댓글 입력'}
           ref={inputRef}
           value={draft}
