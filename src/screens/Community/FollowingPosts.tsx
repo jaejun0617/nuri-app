@@ -131,13 +131,14 @@ function FollowingPage({
     },
     [isCurrent, postId, source],
   );
+  const invalidateRequests = useCallback(() => {
+    generation.current++;
+    busy.current = false;
+  }, []);
   useEffect(() => {
-    void load(2);
-    return () => {
-      generation.current++;
-      busy.current = false;
-    };
-  }, [load]);
+    load(2);
+    return invalidateRequests;
+  }, [invalidateRequests, load]);
 
   if (status === 'ready' && !rows.length && done.current) return null;
   return (
@@ -225,7 +226,7 @@ function FollowingPage({
           disabled={disabled}
           style={styles.more}
           onPress={() => {
-            void load(1);
+            load(1);
           }}
         >
           <AppText color={colors.textPrimary}>
