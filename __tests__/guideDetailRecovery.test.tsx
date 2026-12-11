@@ -1,10 +1,11 @@
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
-import { Pressable, Text } from 'react-native';
+import { Text } from 'react-native';
 import { ThemeProvider } from 'styled-components/native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createTheme } from '../src/app/theme/theme';
 import GuideDetailScreen from '../src/screens/Guides/GuideDetailScreen';
+import CtaButton from '../src/app/ui/CtaButton';
 import { PET_CARE_GUIDES } from '../src/services/guides/data';
 import { fetchPublishedPetCareGuideDetail, insertPetCareGuideEvents } from '../src/services/supabase/guides';
 
@@ -55,10 +56,10 @@ it('keeps a failed read distinct and retries the same article without navigating
   expect(texts()).not.toContain('가이드를 찾지 못했어요');
   expect(texts()).not.toContain('private upstream message');
   expect(insertPetCareGuideEvents).not.toHaveBeenCalled();
-  const retry = tree.root.findAllByType(Pressable).find(n =>
-    n.findAllByType(Text).some(t => t.props.children === '다시 불러오기'));
-  expect(retry).toBeDefined();
-  await act(async () => { await retry!.props.onPress(); });
+  const retry = tree.root.findByType(CtaButton);
+  expect(retry.props.variant).toBe('seasonAccent');
+  expect(retry.props.role).toBe('primary');
+  await act(async () => { await retry.props.onPress(); });
   await untilText(article.contentBlocks[0].body);
   expect(read.mock.calls).toEqual([[mockId], [mockId]]);
   expect(texts()).not.toContain('다시 불러오기');
