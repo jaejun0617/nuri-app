@@ -34,8 +34,8 @@ export const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'flex-start',
   },
-  headerSideSlotRight: {
-    alignItems: 'flex-end',
+  balancedHeaderSlot: {
+    width: APP_HEADER.targetSize,
   },
   headerBackButton: {
     width: 40,
@@ -127,7 +127,6 @@ export const styles = StyleSheet.create({
   },
   stackedTimeRow: { flexDirection: 'column', alignItems: 'stretch' },
   separateDayChip: { alignSelf: 'flex-start' },
-  wideHeaderAction: { width: 76 },
   timeCol: {
     flex: 1,
   },
@@ -157,6 +156,10 @@ export const styles = StyleSheet.create({
     marginHorizontal: -4,
   },
   optionSlot: { width: '50%', paddingHorizontal: 4 },
+  editOptionGridSlot: { width: '25%', paddingHorizontal: 4 },
+  editOptionGridChip: { paddingHorizontal: 4 },
+  editOptionGridLabel: { textAlign: 'center' },
+  editCategoryGridChip: { flexDirection: 'column', gap: 3 },
   optionChip: {
     flex: 1,
     flexDirection: 'row',
@@ -308,6 +311,17 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
+  },
+  stickySaveFooter: {
+    backgroundColor: BG,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+  },
+  stickySaveButton: {
+    marginTop: 0,
+    height: undefined,
+    minHeight: 52,
+    paddingVertical: 8,
   },
 
   modalBackdrop: {

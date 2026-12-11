@@ -144,8 +144,11 @@ describe('medical edit through the single bottom submit action', () => {
     expect(tree.root.findByType(RecordPhotoStrip).props.surfaceVariant).toBe('homeGlass');
     expect(tree.root.findByType(MedicalRecordFields).props.surfaceVariant).toBe('homeGlass');
     const scroll = tree.root.findByType(KeyboardAwareScrollView);
-    expect(StyleSheet.flatten(scroll.props.style)).toMatchObject({ marginBottom: 18 });
-    expect(StyleSheet.flatten(scroll.props.contentContainerStyle)).toMatchObject({ paddingBottom: 16 });
+    const footer = tree.root.findAllByProps({ testID: 'record-form-save-footer' })[0];
+    await act(async () => footer.props.onLayout({ nativeEvent: { layout: { height: 74 } } }));
+    expect(StyleSheet.flatten(scroll.props.style)).toMatchObject({ marginBottom: 0 });
+    expect(StyleSheet.flatten(scroll.props.contentContainerStyle)).toMatchObject({ paddingBottom: 82 });
+    expect(scroll.props.bottomOffset).toBe(82);
     for (const grid of tree.root.findAllByType(RecordChoiceGrid)) {
       expect(grid.props.surfaceVariant).toBe('homeGlass');
       expect(typeof grid.props.renderIcon).toBe('function');

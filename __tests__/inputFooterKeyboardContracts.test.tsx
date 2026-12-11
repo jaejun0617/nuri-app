@@ -8,6 +8,7 @@ import { ThemeProvider } from 'styled-components/native';
 import { createTheme } from '../src/app/theme/theme';
 import WeatherActivityRecordScreen from '../src/screens/Weather/WeatherActivityRecordScreen';
 import RecordTagModal from '../src/screens/Records/components/RecordTagModal';
+import { RecordFormActionViewport } from '../src/components/records/RecordFormActionViewport';
 import { usePetStore } from '../src/store/petStore';
 
 let mockKeyboardVisible = false;
@@ -21,6 +22,7 @@ jest.mock('@react-navigation/native', () => ({
 }));
 jest.mock('react-native-keyboard-controller', () => ({
   KeyboardAvoidingView: 'KeyboardAvoidingView',
+  KeyboardStickyView: 'KeyboardStickyView',
   KeyboardAwareScrollView: jest.requireActual('react').forwardRef(
     (props: React.PropsWithChildren<Record<string, unknown>>, ref: React.ForwardedRef<unknown>) => {
       const runtime = jest.requireActual('react') as typeof React;
@@ -49,6 +51,35 @@ describe('record save footer keyboard ownership', () => {
     usePetStore.setState(beforePet);
     global.requestAnimationFrame = originalFrame;
     jest.restoreAllMocks();
+  });
+  it('reserves the measured action area and removes system bottom space while typing', async () => {
+    const action = <TextInput testID="test-save-action" />;
+    const body = jest.fn(() => <TextInput testID="test-form-body" />);
+    const render = (visible: boolean) => (
+      <RecordFormActionViewport action={action} bottomInset={24} keyboardVisible={visible}>
+        {body}
+      </RecordFormActionViewport>
+    );
+    await act(async () => { renderer = TestRenderer.create(render(false)); });
+    const footer = () => renderer.root.findAllByProps({testID: 'record-form-save-footer'})[0];
+    expect(footer().type).toBe('KeyboardStickyView');
+    expect(StyleSheet.flatten(footer().props.style).position).toBe('absolute');
+    expect(StyleSheet.flatten(footer().props.style).paddingBottom).toBe(32);
+    await act(async () => footer().props.onLayout({nativeEvent: {layout: {height: 76}}}));
+    expect(body).toHaveBeenLastCalledWith(84);
+    await act(async () => renderer.update(render(true)));
+    expect(StyleSheet.flatten(footer().props.style).paddingBottom).toBe(8);
+  });
+
+  it('does not reserve an action area for the existing inline layout', async () => {
+    const body = jest.fn(() => null);
+    await act(async () => {
+      renderer = TestRenderer.create(
+        <RecordFormActionViewport keyboardVisible={false}>{body}</RecordFormActionViewport>,
+      );
+    });
+    expect(body).toHaveBeenLastCalledWith(0);
+    expect(renderer.root.findAllByProps({testID: 'record-form-save-footer'})).toHaveLength(0);
   });
   it('restores Weather memo focus through its aware owner after tag modal close without losing the draft', async () => {
     await act(async () => {
@@ -100,7 +131,10 @@ describe('record save footer keyboard ownership', () => {
     expect(screen.props.edges.includes('bottom')).toBe(!visible);
     const scroll = renderer.root.findAll(node => node.type === ('KeyboardControllerScrollView' as TestRenderer.ReactTestInstance['type']))[0];
     // SafeAreaView owns the closed system inset; the scroll content owns only visual spacing.
-    expect(StyleSheet.flatten(scroll.props.contentContainerStyle).paddingBottom).toBe(16);
+    const footer = renderer.root.findAllByProps({ testID: 'record-form-save-footer' })[0];
+    act(() => footer.props.onLayout({ nativeEvent: { layout: { height: 70 } } }));
+    expect(StyleSheet.flatten(scroll.props.contentContainerStyle).paddingBottom).toBe(78);
+    expect(scroll.props.bottomOffset).toBe(78);
     expect(scroll.props.keyboardDismissMode).toBe('none');
     expect(scroll.props).not.toHaveProperty('extraHeight');
   });

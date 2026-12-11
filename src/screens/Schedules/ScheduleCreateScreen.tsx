@@ -8,7 +8,7 @@ import CtaButton, { CtaText } from '../../app/ui/CtaButton';
 // - 생성 성공 시 schedule store refresh와 완료 플로우 연결까지 수행
 
 import AppTextInput from '../../app/ui/AppTextInput';
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, TouchableOpacity, View } from 'react-native';
 import {
   useFocusEffect,
@@ -19,6 +19,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   KeyboardAwareScrollView,
+  KeyboardAvoidingView,
   useKeyboardState,
   type KeyboardAwareScrollViewRef,
 } from 'react-native-keyboard-controller';
@@ -34,7 +35,6 @@ import { useResponsiveTypography } from '../../app/providers/ResponsiveTypograph
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import { SeasonalFormBackground, SeasonalFormPanel } from '../../components/common/SeasonalFormSurface';
 import ScheduleReminderNotice from '../../components/common/ScheduleReminderNotice';
-import HeaderTextActionButton from '../../components/navigation/HeaderTextActionButton';
 import DatePickerModal from '../../components/date-picker/DatePickerModal';
 import type { RootStackParamList } from '../../navigation/RootNavigator';
 import { resolveScheduleReturnTarget } from '../../navigation/scheduleReturn';
@@ -196,13 +196,45 @@ export default function ScheduleCreateScreen() {
 
   const headerTopInset = Math.max(insets.top, 12);
   const scrollRef = useRef<KeyboardAwareScrollViewRef | null>(null);
-  const scrollBottomInset = 16;
+  const noteFocused = useRef(false);
 
-  const handleFocusNote = useCallback(() => {
+  const revealNote = useCallback(() => {
     requestAnimationFrame(() => {
-      scrollRef.current?.assureFocusedInputVisible();
+      if (noteFocused.current) scrollRef.current?.scrollToEnd({ animated: false });
     });
   }, []);
+
+  useEffect(() => {
+    if (keyboardVisible) revealNote();
+  }, [keyboardVisible, revealNote]);
+
+  const handleFocusNote = useCallback(() => {
+    noteFocused.current = true;
+    if (keyboardVisible) revealNote();
+  }, [keyboardVisible, revealNote]);
+
+  const saveButton = (
+    <CtaButton
+      role="primary"
+      loading={saving}
+      activeOpacity={0.9}
+      accessibilityLabel={
+        saving ? '일정 저장 중' : '일정 저장하기'
+      }
+      accessibilityHint={
+        saving
+          ? '일정 저장이 완료될 때까지 잠시 기다려 주세요.'
+          : '두 번 탭하면 현재 일정을 저장합니다.'
+      }
+      style={[styles.bottomSubmitBtn, styles.stickySaveButton]}
+      onPress={onSubmit}
+      disabled={saving}
+    >
+      <CtaText preset="unifiedBody" style={styles.primaryBtnText}>
+        일정 저장하기
+      </CtaText>
+    </CtaButton>
+  );
 
   return (
     <SafeAreaView
@@ -211,7 +243,7 @@ export default function ScheduleCreateScreen() {
     >
       <SeasonalFormBackground uniform />
       <AppHeaderLayout subtitle="아이와의 다음 일정을 준비해요" style={[styles.header, { paddingTop: headerTopInset + 4 }]}>
-        <View style={[styles.headerSideSlot, readingScale > 1 && styles.wideHeaderAction]}>
+        <View style={[styles.headerSideSlot, styles.balancedHeaderSlot]}>
           <TouchableOpacity
             activeOpacity={0.88}
             style={styles.headerBackButton}
@@ -230,26 +262,23 @@ export default function ScheduleCreateScreen() {
           일정 추가
         </AppText>
 
-        <View style={[styles.headerSideSlot, styles.headerSideSlotRight, readingScale > 1 && styles.wideHeaderAction]}>
-          <HeaderTextActionButton
-            role="primarySubtle"
-            loading={saving}
-            accessibilityLabel={saving ? '일정 저장 중' : '일정 저장 완료'}
-            borderRadius={8}
-            compact
-            disabled={saving}
-            label="완료"
-            onPress={onSubmit}
-          />
-        </View>
+        <View style={styles.balancedHeaderSlot} />
       </AppHeaderLayout>
 
+      <KeyboardAvoidingView
+        automaticOffset
+        behavior="padding"
+        style={styles.scroll}
+      >
       <KeyboardAwareScrollView
         ref={scrollRef}
         style={styles.scroll}
+        enabled={false}
+        mode="layout"
+        onLayout={revealNote}
         contentContainerStyle={[
           styles.scrollContent,
-          { paddingBottom: scrollBottomInset },
+          { paddingBottom: 16 },
         ]}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="none"
@@ -595,33 +624,23 @@ export default function ScheduleCreateScreen() {
           <AppTextInput
             value={note}
             editable={!saving && !persisted}
-            onChangeText={setNote}
+            onChangeText={value => {
+              setNote(value);
+              if (keyboardVisible) revealNote();
+            }}
             onFocus={handleFocusNote}
+            onBlur={() => { noteFocused.current = false; }}
             placeholder="홈 일정 카드에 보일 짧은 메모를 남겨보세요"
             placeholderTextColor="#8A94A6"
             style={[styles.input, styles.textarea]}
             multiline
           />
         </SeasonalFormPanel>
-        <CtaButton
-          role="primary"
-          loading={saving}
-          activeOpacity={0.9}
-          accessibilityLabel={saving ? '일정 저장 중' : '일정 저장 완료'}
-          accessibilityHint={
-            saving
-              ? '일정 저장이 완료될 때까지 잠시 기다려 주세요.'
-              : '두 번 탭하면 현재 일정을 저장합니다.'
-          }
-          style={[styles.bottomSubmitBtn, {}, { marginBottom: 0 }]}
-          onPress={onSubmit}
-          disabled={saving}
-        >
-          <CtaText preset="unifiedBody" style={styles.primaryBtnText}>
-            일정 저장하기
-          </CtaText>
-        </CtaButton>
       </KeyboardAwareScrollView>
+      <View testID="schedule-create-save-footer" style={styles.stickySaveFooter}>
+          {saveButton}
+        </View>
+      </KeyboardAvoidingView>
       <ScheduleReminderNotice visible={reminderNoticeVisible} onClose={() => setReminderNoticeVisible(false)} />
 
       <DatePickerModal

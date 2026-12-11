@@ -19,8 +19,11 @@ import { useAuthStore } from '../../store/authStore';
 import { usePetStore } from '../../store/petStore';
 import { useRecordStore } from '../../store/recordStore';
 import { TIMELINE_DESIGN as C } from '../../theme/timelineDesign';
-import { buildRecordGalleryRows, RECORD_GALLERY_COLUMNS, type RecordGalleryRow } from './recordGalleryPresentation';
+import { buildRecordGalleryRows, planGalleryThumbnails, RECORD_GALLERY_COLUMNS, type RecordGalleryRow } from './recordGalleryPresentation';
 import { RecordGalleryThumbnail } from './RecordGalleryThumbnail';
+
+const thumbnailViewability = { itemVisiblePercentThreshold: 20 };
+const galleryRead = { prefetchImageUrls: false };
 
 type Navigation = CompositeNavigationProp<
   NativeStackNavigationProp<TimelineStackParamList, 'RecordGallery'>,
@@ -41,11 +44,19 @@ export default function RecordGalleryScreen() {
   const refresh = useRecordStore(state => state.refresh);
   const loadMore = useRecordStore(state => state.loadMore);
   const [tileRowWidth, setTileRowWidth] = useState(0);
+  const [visibleKeys, setVisibleKeys] = useState<string[] | null>(null);
   const rows = useMemo(() => buildRecordGalleryRows(records.items), [records.items]);
+  const imagePlan = useMemo(() => planGalleryThumbnails(rows, visibleKeys), [rows, visibleKeys]);
+  const onViewableItemsChanged = useCallback(({ viewableItems }: {
+    viewableItems: { key: string; isViewable: boolean }[];
+  }) => {
+    const keys = viewableItems.filter(item => item.isViewable).map(item => item.key);
+    setVisibleKeys(prev => prev?.length === keys.length && prev.every((key, i) => key === keys[i]) ? prev : keys);
+  }, []);
   const tileSize = Math.max(0, (tileRowWidth - GRID_GAP * (RECORD_GALLERY_COLUMNS - 1)) / RECORD_GALLERY_COLUMNS);
 
   useEffect(() => {
-    if (petId) bootstrap(petId).catch(() => {});
+    if (petId) bootstrap(petId, galleryRead).catch(() => {});
   }, [bootstrap, ownerId, petId]);
 
   const goHome = useCallback(() => {
@@ -69,7 +80,7 @@ export default function RecordGalleryScreen() {
   }, [navigation, petId]);
   const onLoadMore = useCallback(() => {
     if (petId && records.status === 'ready' && records.hasMore) {
-      loadMore(petId).catch(() => {});
+      loadMore(petId, galleryRead).catch(() => {});
     }
   }, [loadMore, petId, records.hasMore, records.status]);
   const renderItem = useCallback(({ item }: { item: RecordGalleryRow }) => (
@@ -79,12 +90,13 @@ export default function RecordGalleryScreen() {
       <View style={styles.row}>
         {tileSize > 0 && item.records.map(record => (
           <View key={record.id} style={{ width: tileSize, height: tileSize }}>
-            <RecordGalleryThumbnail record={record} onOpen={openRecord} />
+            <RecordGalleryThumbnail record={record} onOpen={openRecord}
+              priority={imagePlan.get(item.key) ?? 'offscreen'} />
           </View>
         ))}
       </View>
     )
-  ), [openRecord, tileSize]);
+  ), [imagePlan, openRecord, tileSize]);
 
   return (
     <View style={styles.screen} testID="record-gallery">
@@ -104,11 +116,15 @@ export default function RecordGalleryScreen() {
           data={rows}
           keyExtractor={item => item.key}
           renderItem={renderItem}
+          viewabilityConfig={thumbnailViewability}
+          onViewableItemsChanged={onViewableItemsChanged}
+          windowSize={5}
+          maxToRenderPerBatch={6}
           contentContainerStyle={{ paddingBottom: (toolbarHeight ?? insets.bottom) + 16 }}
           maintainVisibleContentPosition={{ minIndexForVisible: 0 }}
           showsVerticalScrollIndicator={false}
           refreshing={records.status === 'refreshing'}
-          onRefresh={petId ? () => { refresh(petId).catch(() => {}); } : undefined}
+          onRefresh={petId ? () => { refresh(petId, galleryRead).catch(() => {}); } : undefined}
           onEndReached={records.errorMessage ? undefined : onLoadMore}
           onEndReachedThreshold={0.4}
           ListEmptyComponent={petId && (records.status === 'idle' || records.status === 'loading' || records.status === 'refreshing') ? (
@@ -122,7 +138,7 @@ export default function RecordGalleryScreen() {
             <Pressable
               accessibilityRole="button"
               onPress={() => {
-                if (records.status === 'error' || !records.hasMore) refresh(petId).catch(() => {});
+                if (records.status === 'error' || !records.hasMore) refresh(petId, galleryRead).catch(() => {});
                 else onLoadMore();
               }}
               style={styles.retry}

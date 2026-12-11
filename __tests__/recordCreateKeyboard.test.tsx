@@ -24,6 +24,7 @@ jest.mock('react-native-keyboard-controller', () => {
   const ReactRuntime = jest.requireActual('react') as typeof React;
 
   return {
+    KeyboardStickyView: 'KeyboardStickyView',
     useReanimatedKeyboardAnimation: () => ({ progress: { value: mockKeyboardVisible ? 1 : 0 } }),
     KeyboardAwareScrollView: ReactRuntime.forwardRef(
       (
@@ -133,7 +134,7 @@ describe('RecordCreate keyboard visibility contract', () => {
     expect(renderer.root.findByProps({ testID: 'record-create-submit' }).props.disabled).toBe(true);
   });
 
-  it('keeps the 12dp CTA contract and uses measured title/body positions', async () => {
+  it('reserves measured save space and uses measured title/body positions', async () => {
     await TestRenderer.act(async () => {
       renderer = TestRenderer.create(
         <ThemeProvider theme={createTheme('light')}>
@@ -148,9 +149,11 @@ describe('RecordCreate keyboard visibility contract', () => {
     );
     expect(scrollHost.props.keyboardDismissMode).toBe('none');
     expect(scrollHost.props.keyboardShouldPersistTaps).toBe('handled');
-    expect(scrollHost.props.bottomOffset).toBe(12);
+    const footer = renderer.root.findAllByProps({ testID: 'record-form-save-footer' })[0];
+    TestRenderer.act(() => footer.props.onLayout({ nativeEvent: { layout: { height: 78 } } }));
+    expect(scrollHost.props.bottomOffset).toBe(86);
     expect(StyleSheet.flatten(scrollHost.props.contentContainerStyle)).toEqual(
-      expect.objectContaining({ paddingBottom: 50 }),
+      expect.objectContaining({ paddingBottom: 86 }),
     );
 
     mockKeyboardVisible = true;
@@ -165,9 +168,10 @@ describe('RecordCreate keyboard visibility contract', () => {
     const keyboardOpenScrollHost = renderer.root.find(
       node => String(node.type) === 'KeyboardControllerScrollView',
     );
+    TestRenderer.act(() => footer.props.onLayout({ nativeEvent: { layout: { height: 68 } } }));
     expect(
       StyleSheet.flatten(keyboardOpenScrollHost.props.contentContainerStyle),
-    ).toEqual(expect.objectContaining({ paddingBottom: 12 }));
+    ).toEqual(expect.objectContaining({ paddingBottom: 76 }));
 
     const title = renderer.root.findByProps({
       placeholder: '제목을 입력하세요',

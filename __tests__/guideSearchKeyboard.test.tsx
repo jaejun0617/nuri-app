@@ -76,7 +76,8 @@ describe('Guide controlled search composition contract', () => {
       expect(background?.props.pointerEvents).toBe('none');
       expect(tree.root.findAllByType(BlurView)).toHaveLength(0);
       expect(tree.root.findAll(node => node.type === View && node.props.testID === 'home-reflective-fill')).toHaveLength(1);
-      await TestRenderer.act(async () => tree.root.findAllByProps({ accessibilityLabel: '가이드 검색 열기' })[0].props.onPress());
+      expect(tree.root.findAllByProps({ accessibilityLabel: '가이드 검색 열기' })).toHaveLength(0);
+      await TestRenderer.act(async () => tree.root.findByProps({ placeholder: '집사꿀팁 검색' }).props.onFocus());
       expect(tree.root.findAllByType(BlurView)).toHaveLength(0);
       const fills = tree.root.findAll(node => node.type === View && node.props.testID === 'home-reflective-fill');
       expect(fills).toHaveLength(3);
@@ -90,6 +91,7 @@ describe('Guide controlled search composition contract', () => {
       }
       mockGuides = [PET_CARE_GUIDES[0]];
       await TestRenderer.act(async () => tree.update(render()));
+      await TestRenderer.act(async () => tree.root.findAllByProps({ accessibilityLabel: '가이드 검색 닫기' })[0].props.onPress());
       const list = tree.root.findByType(FlatList);
       expect(list.props.data).toEqual(mockGuides);
       expect(list.props.keyExtractor(mockGuides[0])).toBe(mockGuides[0].id);
@@ -121,9 +123,8 @@ describe('Guide controlled search composition contract', () => {
     await TestRenderer.act(async () => {
       tree = TestRenderer.create(<ThemeProvider theme={createTheme('light')}><GuideListScreen /></ThemeProvider>);
     });
-    const toggle = tree.root.findAllByProps({ accessibilityLabel: '가이드 검색 열기' })[0];
-    await TestRenderer.act(async () => toggle.props.onPress());
-    const input = tree.root.findByProps({ placeholder: '제목, 태그, 카테고리, 종으로 검색' });
+    const input = tree.root.findByProps({ placeholder: '집사꿀팁 검색' });
+    await TestRenderer.act(async () => input.props.onFocus());
     for (const value of ['ㅌ', '테', '테ㅅ', '테스', '테스트', '강아지 건강 관리', 'test', '123']) {
       await TestRenderer.act(async () => input.props.onChangeText(value));
       expect(input.props.value).toBe(value);
@@ -132,9 +133,10 @@ describe('Guide controlled search composition contract', () => {
     }
     await TestRenderer.act(async () => tree.root.findAllByProps({ accessibilityLabel: '가이드 검색어 지우기' })[0].props.onPress());
     expect(input.props.value).toBe('');
-    await TestRenderer.act(async () => toggle.props.onPress());
-    await TestRenderer.act(async () => toggle.props.onPress());
-    expect(tree.root.findByProps({ placeholder: '제목, 태그, 카테고리, 종으로 검색' }).props.value).toBe('');
+    await TestRenderer.act(async () => tree.root.findAllByProps({ accessibilityLabel: '가이드 검색 닫기' })[0].props.onPress());
+    expect(mockSearch).toHaveBeenLastCalledWith(expect.objectContaining({ query: '', enabled: false }));
+    await TestRenderer.act(async () => input.props.onFocus());
+    expect(input.props.value).toBe('');
   });
 
   it('never schedules controlled-value setters in a transition; only derived search is deferred', () => {

@@ -3,6 +3,7 @@ import { AppHeaderLayout } from '../../components/navigation/AppHeaderLayout';
 import { APP_HEADER } from '../../components/navigation/headerAppearance';
 import LavenderCtaFill from '../../app/ui/LavenderCtaFill';
 import { LAVENDER_CTA } from '../../app/theme/tokens/productAccent';
+import { RecordFormActionViewport, recordFormFooterButton } from '../../components/records/RecordFormActionViewport';
 // 파일: src/screens/Weather/WeatherActivityRecordScreen.tsx
 // 역할:
 // - 실내 활동 완료 후 빠르게 감정/메모/태그를 남기는 전용 기록 화면
@@ -76,6 +77,8 @@ const EMOTION_MAP = {
   anxious: 'anxious',
   angry: 'angry',
 } as const;
+
+const EMOTION_ROWS = [WEATHER_RECORD_EMOTION_OPTIONS.slice(0, 4), WEATHER_RECORD_EMOTION_OPTIONS.slice(4)];
 
 function WeatherActivityRecordContent() {
   const navigation = useNavigation<Nav>();
@@ -350,6 +353,25 @@ function WeatherActivityRecordContent() {
     });
   }, []);
 
+  const saveAction = (
+    <TouchableOpacity
+      activeOpacity={0.92}
+      style={[
+        styles.primaryButton,
+        { backgroundColor: petTheme.primary },
+        saving && styles.primaryButtonDisabled,
+        recordFormFooterButton,
+      ]}
+      onPress={onSubmit}
+      disabled={saving}
+    >
+      <LavenderCtaFill radius={styles.primaryButton.borderRadius} />
+      <Text style={[styles.primaryButtonText, { color: LAVENDER_CTA.text }]}>
+        기록 저장하기
+      </Text>
+    </TouchableOpacity>
+  );
+
   return (
     <SafeAreaView testID="weather-activity-record-screen" style={styles.safe} edges={keyboardVisible ? ['top', 'left', 'right'] : ['top', 'left', 'right', 'bottom']}>
       <SeasonalFormBackground />
@@ -369,12 +391,14 @@ function WeatherActivityRecordContent() {
           <View style={[styles.headerSideSlot, styles.headerSideSlotRight]} />
         </AppHeaderLayout>
 
-        <KeyboardAwareScrollView
+        <RecordFormActionViewport action={saveAction} keyboardVisible={keyboardVisible}>
+          {footerOffset => <KeyboardAwareScrollView
           ref={scrollRef}
+          bottomOffset={footerOffset || undefined}
           style={styles.scroll}
           contentContainerStyle={[
             styles.content,
-            { paddingBottom: 16 },
+            { paddingBottom: footerOffset },
           ]}
           keyboardDismissMode="none"
           disableScrollOnKeyboardHide
@@ -429,15 +453,24 @@ function WeatherActivityRecordContent() {
 
           <View style={styles.section}>
             <Text style={styles.label}>오늘 아이의 기분은?</Text>
-            <View style={styles.emotionRow}>
-              {WEATHER_RECORD_EMOTION_OPTIONS.map(option => {
+            <View style={styles.emotionRows}>
+              {EMOTION_ROWS.map(options => <View
+                key={options[0].key}
+                testID="weather-record-emotion-row"
+                style={styles.emotionBalancedRow}
+              >
+              {options.map(option => {
                 const active = selectedEmotion === option.key;
                 return (
                   <TouchableOpacity
                     key={option.key}
                     activeOpacity={0.9}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: active }}
+                    accessibilityLabel={option.label}
                     style={[
                       styles.emotionChip,
+                      styles.emotionBalancedChip,
                       active ? styles.emotionChipActive : null,
                       active
                         ? {
@@ -461,6 +494,7 @@ function WeatherActivityRecordContent() {
                   </TouchableOpacity>
                 );
               })}
+              </View>)}
             </View>
           </View>
 
@@ -535,23 +569,9 @@ function WeatherActivityRecordContent() {
             </View>
           </View>
 
-          <TouchableOpacity
-            activeOpacity={0.92}
-            style={[
-              styles.primaryButton,
-              { backgroundColor: petTheme.primary },
-              saving ? styles.primaryButtonDisabled : null,
-            ]}
-            onPress={onSubmit}
-            disabled={saving}
-          >
-            <LavenderCtaFill radius={styles.primaryButton.borderRadius} />
-            <Text style={[styles.primaryButtonText, { color: LAVENDER_CTA.text }]}>
-              기록 저장하기
-            </Text>
-          </TouchableOpacity>
           </SeasonalFormPanel>
-        </KeyboardAwareScrollView>
+        </KeyboardAwareScrollView>}
+        </RecordFormActionViewport>
       </View>
 
       <PremiumNoticeModal
@@ -722,6 +742,8 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: 10,
   },
+  emotionRows: { gap: 8 },
+  emotionBalancedRow: { flexDirection: 'row', gap: 8 },
   emotionChip: {
     width: '22.8%',
     borderRadius: 18,
@@ -736,6 +758,14 @@ const styles = StyleSheet.create({
   emotionChipActive: {
     borderColor: '#8B5CF6',
     backgroundColor: '#FBF7FF',
+  },
+  emotionBalancedChip: {
+    width: undefined,
+    minWidth: 0,
+    minHeight: 48,
+    flex: 1,
+    paddingHorizontal: 4,
+    justifyContent: 'center',
   },
   emotionEmoji: {
     fontSize: 22,

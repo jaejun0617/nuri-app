@@ -8,7 +8,7 @@ import CtaButton, { CtaText } from '../../app/ui/CtaButton';
 // - 생성 화면과 동일한 입력 경험을 유지하면서도 기존 값 초기화를 책임짐
 
 import AppTextInput from '../../app/ui/AppTextInput';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, TouchableOpacity, View } from 'react-native';
 import { NuriAlert as Alert } from '../../app/ui/NuriAlert';
 import {
@@ -20,7 +20,9 @@ import { useQueryClient } from '@tanstack/react-query';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import {
   KeyboardAwareScrollView,
+  KeyboardAvoidingView,
   useKeyboardState,
+  type KeyboardAwareScrollViewRef,
 } from 'react-native-keyboard-controller';
 import {
   SafeAreaView,
@@ -33,7 +35,6 @@ import AppText from '../../app/ui/AppText';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import { SeasonalFormBackground, SeasonalFormPanel } from '../../components/common/SeasonalFormSurface';
 import ScheduleReminderNotice from '../../components/common/ScheduleReminderNotice';
-import HeaderTextActionButton from '../../components/navigation/HeaderTextActionButton';
 import DatePickerModal from '../../components/date-picker/DatePickerModal';
 import type { RootStackParamList } from '../../navigation/RootNavigator';
 import { resolveScheduleReturnTarget } from '../../navigation/scheduleReturn';
@@ -94,6 +95,16 @@ import { styles } from './ScheduleCreateScreen.styles';
 
 type Nav = NativeStackNavigationProp<RootStackParamList, 'ScheduleEdit'>;
 type Route = RootScreenRoute<'ScheduleEdit'>;
+
+function ScheduleEditOptionGrid({ children, testID }: React.PropsWithChildren<{ testID: string }>) {
+  return (
+    <View style={styles.optionRow} testID={testID}>
+      {React.Children.map(children, child => (
+        <View style={styles.editOptionGridSlot}>{child}</View>
+      ))}
+    </View>
+  );
+}
 
 export default function ScheduleEditScreen() {
   const [reminderNoticeVisible, setReminderNoticeVisible] = useState(false);
@@ -537,6 +548,39 @@ export default function ScheduleEditScreen() {
     [reminderMinutes],
   );
   const headerTopInset = Math.max(insets.top, 12);
+  const scrollRef = useRef<KeyboardAwareScrollViewRef>(null);
+  const noteFocused = useRef(false);
+  const revealNote = useCallback(() => {
+    requestAnimationFrame(() => {
+      if (noteFocused.current) scrollRef.current?.scrollToEnd({ animated: false });
+    });
+  }, []);
+  useEffect(() => {
+    if (keyboardVisible) revealNote();
+  }, [keyboardVisible, revealNote]);
+
+  const saveButton = (
+    <CtaButton
+      role="primary"
+      loading={saving}
+      activeOpacity={0.9}
+      accessibilityLabel={
+        saving ? '일정 수정 중' : '일정 수정하기'
+      }
+      accessibilityHint={
+        saving
+          ? '일정 수정을 완료할 때까지 잠시 기다려 주세요.'
+          : '두 번 탭하면 수정한 일정을 저장합니다.'
+      }
+      style={[styles.bottomSubmitBtn, styles.stickySaveButton]}
+      onPress={onSubmit}
+      disabled={saving || loading}
+    >
+      <CtaText preset="unifiedBody" styleOverridesPreset style={styles.primaryBtnText}>
+        일정 수정하기
+      </CtaText>
+    </CtaButton>
+  );
 
   return (
     <SafeAreaView
@@ -545,7 +589,7 @@ export default function ScheduleEditScreen() {
     >
       <SeasonalFormBackground uniform />
       <AppHeaderLayout subtitle="바뀐 일정을 아이의 하루에 맞춰 정리해요" style={[styles.header, { paddingTop: headerTopInset + 4 }]}>
-        <View style={styles.headerSideSlot}>
+        <View style={[styles.headerSideSlot, styles.balancedHeaderSlot]}>
           <TouchableOpacity
             activeOpacity={0.88}
             style={styles.headerBackButton}
@@ -562,21 +606,20 @@ export default function ScheduleEditScreen() {
         >
           일정 수정
         </AppText>
-        <View style={[styles.headerSideSlot, styles.headerSideSlotRight]}>
-          <HeaderTextActionButton
-            compact
-            borderRadius={8}
-            role="primarySubtle"
-            loading={saving}
-            accessibilityLabel={saving ? '일정 수정 중' : '일정 수정 완료'}
-            disabled={saving || loading}
-            label="완료"
-            onPress={onSubmit}
-          />
-        </View>
+        <View style={styles.balancedHeaderSlot} />
       </AppHeaderLayout>
 
+      <KeyboardAvoidingView
+        automaticOffset
+        behavior="padding"
+        style={styles.scroll}
+      >
       <KeyboardAwareScrollView
+        ref={scrollRef}
+        enabled={false}
+        mode="layout"
+        // The keyboard resizes this viewport after focus, so re-anchor the last field.
+        onLayout={revealNote}
         style={styles.scroll}
         contentContainerStyle={[
           styles.scrollContent,
@@ -667,15 +710,21 @@ export default function ScheduleEditScreen() {
               <AppText preset="unifiedMeta" style={styles.label}>
                 카테고리
               </AppText>
-              <View style={styles.optionRow}>
+              <ScheduleEditOptionGrid testID="schedule-edit-category-grid">
                 {categoryOptions.map(option => {
                   const active = category === option.key;
+                  const label = option.key === 'other' ? '기타' : option.label;
                   return (
                     <TouchableOpacity
                       key={option.key}
                       activeOpacity={0.9}
+                      accessibilityLabel={label}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: active }}
                       style={[
                         styles.optionChip,
+                        styles.editOptionGridChip,
+                        styles.editCategoryGridChip,
                         active ? styles.optionChipActive : null,
                         active
                           ? {
@@ -696,31 +745,35 @@ export default function ScheduleEditScreen() {
                         preset="unifiedMeta"
                         style={[
                           styles.optionChipText,
+                          styles.editOptionGridLabel,
                           active ? styles.optionChipTextActive : null,
                           active ? { color: petTheme.primary } : null,
                         ]}
                       >
-                        {option.label}
+                        {label}
                       </AppText>
                     </TouchableOpacity>
                   );
                 })}
-              </View>
+              </ScheduleEditOptionGrid>
 
               {category === 'other' ? (
                 <>
                   <AppText preset="unifiedMeta" style={styles.label}>
                     기타 분류
                   </AppText>
-                  <View style={styles.optionRow}>
+                  <ScheduleEditOptionGrid testID="schedule-edit-other-grid">
                     {otherSubCategoryOptions.map(option => {
                       const active = otherUiSubCategoryKey === option.key;
                       return (
                         <TouchableOpacity
                           key={option.key}
                           activeOpacity={0.9}
+                          accessibilityRole="button"
+                          accessibilityState={{ selected: active }}
                           style={[
                             styles.optionChip,
+                            styles.editOptionGridChip,
                             active ? styles.optionChipActive : null,
                             active
                               ? {
@@ -735,6 +788,7 @@ export default function ScheduleEditScreen() {
                             preset="unifiedMeta"
                             style={[
                               styles.optionChipText,
+                              styles.editOptionGridLabel,
                               active ? styles.optionChipTextActive : null,
                               active ? { color: petTheme.primary } : null,
                             ]}
@@ -744,7 +798,7 @@ export default function ScheduleEditScreen() {
                         </TouchableOpacity>
                       );
                     })}
-                  </View>
+                  </ScheduleEditOptionGrid>
                 </>
               ) : null}
 
@@ -860,15 +914,18 @@ export default function ScheduleEditScreen() {
               <AppText preset="unifiedMeta" style={styles.label}>
                 알림
               </AppText>
-              <View style={styles.optionRow}>
+              <ScheduleEditOptionGrid testID="schedule-edit-reminder-grid">
                 {SCHEDULE_REMINDER_OPTIONS.map(option => {
                   const active = reminderKey === option.key;
                   return (
                     <TouchableOpacity
                       key={option.key}
                       activeOpacity={0.9}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: active }}
                       style={[
                         styles.optionChip,
+                        styles.editOptionGridChip,
                         active ? styles.optionChipActive : null,
                         active
                           ? {
@@ -887,6 +944,7 @@ export default function ScheduleEditScreen() {
                         preset="unifiedMeta"
                         style={[
                           styles.optionChipText,
+                          styles.editOptionGridLabel,
                           active ? styles.optionChipTextActive : null,
                           active ? { color: petTheme.primary } : null,
                         ]}
@@ -896,7 +954,7 @@ export default function ScheduleEditScreen() {
                     </TouchableOpacity>
                   );
                 })}
-              </View>
+              </ScheduleEditOptionGrid>
               {reminderKey !== 'none' ? (
                 <AppText preset="unifiedMeta" style={styles.helperText}>
                   예약 예정: {reminderSummaryText}
@@ -926,7 +984,15 @@ export default function ScheduleEditScreen() {
               </AppText>
               <AppTextInput
                 value={note}
-                onChangeText={setNote}
+                onChangeText={value => {
+                  setNote(value);
+                  if (keyboardVisible) revealNote();
+                }}
+                onFocus={() => {
+                  noteFocused.current = true;
+                  if (keyboardVisible) revealNote();
+                }}
+                onBlur={() => { noteFocused.current = false; }}
                 placeholder="홈 일정 카드에 보일 짧은 메모를 남겨보세요"
                 placeholderTextColor="#8A94A6"
                 style={[styles.input, styles.textarea]}
@@ -935,33 +1001,11 @@ export default function ScheduleEditScreen() {
             </>
           )}
         </SeasonalFormPanel>
-        <CtaButton
-          role="primary"
-          loading={saving}
-          activeOpacity={0.9}
-          accessibilityLabel={saving ? '일정 수정 중' : '일정 수정 완료'}
-          accessibilityHint={
-            saving
-              ? '일정 수정을 완료할 때까지 잠시 기다려 주세요.'
-              : '두 번 탭하면 수정한 일정을 저장합니다.'
-          }
-          style={[
-            styles.bottomSubmitBtn,
-            {},
-            { marginBottom: 0 },
-          ]}
-          onPress={onSubmit}
-          disabled={saving || loading}
-        >
-          <CtaText
-            preset="unifiedBody"
-            styleOverridesPreset
-            style={styles.primaryBtnText}
-          >
-            일정 수정하기
-          </CtaText>
-        </CtaButton>
       </KeyboardAwareScrollView>
+      <View testID="schedule-edit-save-footer" style={styles.stickySaveFooter}>
+          {saveButton}
+        </View>
+      </KeyboardAvoidingView>
       <ScheduleReminderNotice visible={reminderNoticeVisible} onClose={() => setReminderNoticeVisible(false)} />
 
       <DatePickerModal

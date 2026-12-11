@@ -11,6 +11,29 @@ export type RecordGalleryRow =
   | { type: 'month'; key: string; title: string }
   | { type: 'records'; key: string; records: MemoryRecord[] };
 
+export type GalleryThumbnailPriority = 'visible' | 'next' | 'offscreen';
+
+export function planGalleryThumbnails(
+  rows: readonly RecordGalleryRow[],
+  visible: readonly string[] | null,
+): ReadonlyMap<string, GalleryThumbnailPriority> {
+  const observed = visible && new Set(visible);
+  const priorities = new Map<string, GalleryThumbnailPriority>();
+  let last = -1;
+  rows.forEach((row, index) => {
+    if (row.type !== 'records') return;
+    if (observed ? observed.has(row.key) : last < 0) {
+      priorities.set(row.key, 'visible');
+      last = index;
+    }
+  });
+  if (last >= 0) {
+    const next = rows.slice(last + 1).find(row => row.type === 'records');
+    if (next) priorities.set(next.key, 'next');
+  }
+  return priorities;
+}
+
 export function buildRecordGalleryRows(
   records: readonly MemoryRecord[],
 ): RecordGalleryRow[] {

@@ -7,19 +7,23 @@ import React, {
   useDeferredValue,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import {
+  BackHandler,
   FlatList,
+  Keyboard,
   Platform,
   Pressable,
   TouchableOpacity,
   View,
 } from 'react-native';
-import { useNavigation, useRoute } from '@react-navigation/native';
+import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Feather from '../../components/icons/NuriFeatherIcon';
+import NuriSemanticIcon from '../../components/icons/NuriSemanticIcon';
 
 import AppText from '../../app/ui/AppText';
 import GuideListCard from '../../components/guides/GuideListCard';
@@ -47,6 +51,7 @@ import {
   recordPetCareGuideEvents,
   rankPetCareGuidesForList,
 } from '../../services/guides/service';
+import type { PetCareGuide } from '../../services/guides/types';
 import { useAuthStore } from '../../store/authStore';
 import { usePetStore } from '../../store/petStore';
 import { openMoreDrawer } from '../../store/uiStore';
@@ -72,6 +77,9 @@ export default function GuideListScreen() {
   const [recentSearchesExpanded, setRecentSearchesExpanded] = useState(false);
   const [popularSearchesExpanded, setPopularSearchesExpanded] = useState(false);
   const deferredSearchQuery = useDeferredValue(searchQuery);
+  const listRef = useRef<FlatList<PetCareGuide>>(null);
+  const catalogOffset = useRef({ petId: selectedPetId, y: 0 });
+  const restoreCatalog = useRef(false);
 
   const selectedPet = useMemo(() => {
     if (pets.length === 0) return null;
@@ -147,7 +155,7 @@ export default function GuideListScreen() {
         .join('|'),
     [rankedGuides],
   );
-  const trimmedSearchQuery = deferredSearchQuery.trim();
+  const trimmedSearchQuery = !searchVisible ? '' : deferredSearchQuery.trim();
   const hasSearchQuery = trimmedSearchQuery.length > 0;
   const searchState = usePetCareGuideSearch({
     query: trimmedSearchQuery,
@@ -201,6 +209,22 @@ export default function GuideListScreen() {
   const catalogSourceLabel = useMemo(() => {
     return getGuideDataSourceLabel(catalogState.source);
   }, [catalogState.source]);
+
+  const closeSearch = useCallback(() => {
+    Keyboard.dismiss();
+    restoreCatalog.current = true;
+    setSearchVisible(false);
+    setSearchQuery('');
+  }, []);
+
+  useFocusEffect(useCallback(() => {
+    if (!searchVisible) return;
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      closeSearch();
+      return true;
+    });
+    return () => subscription.remove();
+  }, [closeSearch, searchVisible]));
 
   useEffect(() => {
     if (searchVisible) return;
@@ -279,6 +303,7 @@ export default function GuideListScreen() {
         },
       ]).catch(() => {});
 
+      if (trimmedSearchQuery) Keyboard.dismiss();
       navigation.navigate('GuideDetail', { guideId });
     },
     [
@@ -320,6 +345,39 @@ export default function GuideListScreen() {
 
   const headerTopInset = Math.max(insets.top, 12);
 
+  const searchField = (
+    <View style={[styles.searchInputWrap, styles.inlineSearchField]}>
+      <NuriSemanticIcon family="feather" name="search" size={18}
+        color="#566271" preserveOriginal />
+      <AppTextInput
+        testID="guide-search-field"
+        value={searchQuery}
+        // Native composition needs an immediate controlled value.
+        onChangeText={setSearchQuery}
+        onFocus={() => setSearchVisible(true)}
+        onSubmitEditing={() => {
+          rememberSearchQuery(searchQuery).catch(() => {});
+        }}
+        placeholder="집사꿀팁 검색"
+        placeholderTextColor="#566271"
+        style={[styles.searchInput, styles.inlineSearchInput]}
+        autoCapitalize="none"
+        autoCorrect={false}
+        returnKeyType="search"
+      />
+      {searchQuery ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="가이드 검색어 지우기"
+          style={[styles.searchClearButton, styles.inlineSearchClearButton]}
+          onPress={() => setSearchQuery('')}
+        >
+          <Feather name="x" size={15} color="#98A1B2" />
+        </Pressable>
+      ) : null}
+    </View>
+  );
+
   return (
     <SafeAreaView style={styles.screen} edges={['left', 'right', 'bottom']}>
       <SeasonalAmbientBackground season={season} appearance="light" />
@@ -328,7 +386,8 @@ export default function GuideListScreen() {
           <TouchableOpacity
             activeOpacity={0.88}
             style={styles.headerBackButton}
-            onPress={onPressBack}
+            accessibilityLabel={searchVisible ? '가이드 검색 닫기' : '가이드 뒤로가기'}
+            onPress={searchVisible ? closeSearch : onPressBack}
           >
             <Feather name="chevron-left" size={APP_HEADER.backIconSize} color="#102033" />
           </TouchableOpacity>
@@ -338,54 +397,12 @@ export default function GuideListScreen() {
           집사 꿀팁 가이드
         </AppText>
 
-        <View style={[styles.headerSideSlot, styles.headerSideSlotRight]}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={searchVisible ? '가이드 검색 닫기' : '가이드 검색 열기'}
-            style={styles.searchToggleButton}
-            onPress={() => {
-              startTransition(() => {
-                setSearchVisible(prev => !prev);
-              });
-            }}
-          >
-            <Feather name="search" size={APP_HEADER.actionIconSize} color={petTheme.primary} />
-          </Pressable>
-        </View>
+        <View style={styles.headerSideSlot} />
       </AppHeaderLayout>
 
+      {searchField}
       {searchVisible ? (
-        <HomeFrostedGlass season={season} borderRadius={20} style={styles.searchCard}>
-          <View style={styles.searchInputWrap}>
-            <Feather name="search" size={16} color="#98A1B2" />
-            <AppTextInput
-              value={searchQuery}
-              // Native composition needs an immediate controlled value;
-              // deferredSearchQuery owns the slower search work instead.
-              onChangeText={setSearchQuery}
-              onSubmitEditing={() => {
-                rememberSearchQuery(searchQuery).catch(() => {});
-              }}
-              placeholder="제목, 태그, 카테고리, 종으로 검색"
-              placeholderTextColor="#98A1B2"
-              style={styles.searchInput}
-              autoCapitalize="none"
-              autoCorrect={false}
-              returnKeyType="search"
-            />
-            {searchQuery ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="가이드 검색어 지우기"
-                style={styles.searchClearButton}
-                onPress={() => {
-                  setSearchQuery('');
-                }}
-              >
-                <Feather name="x" size={15} color="#98A1B2" />
-              </Pressable>
-            ) : null}
-          </View>
+        <HomeFrostedGlass season={season} borderRadius={20} style={styles.inlineSearchMeta}>
           <View style={styles.searchMetaRow}>
             <AppText preset="unifiedMeta" style={styles.searchMetaText}>
               {hasSearchQuery
@@ -644,7 +661,23 @@ export default function GuideListScreen() {
         </HomeFrostedGlass>
       ) : (
         <FlatList
+          key={searchVisible ? 'search' : 'catalog'}
+          ref={listRef}
           data={visibleGuides}
+          onScroll={event => {
+            if (!searchVisible && !restoreCatalog.current) {
+              catalogOffset.current = { petId: selectedPetId, y: event.nativeEvent.contentOffset.y };
+            }
+          }}
+          onContentSizeChange={() => {
+            if (searchVisible || !restoreCatalog.current) return;
+            restoreCatalog.current = false;
+            const previous = catalogOffset.current;
+            if (previous.petId === selectedPetId && previous.y > 0) {
+              listRef.current?.scrollToOffset({ offset: previous.y, animated: false });
+            }
+          }}
+          scrollEventThrottle={32}
           keyExtractor={item => item.id}
           renderItem={renderItem}
           contentContainerStyle={styles.listContent}

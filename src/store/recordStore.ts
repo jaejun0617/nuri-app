@@ -79,9 +79,9 @@ type RecordStore = {
     petId: string | null | undefined,
   ) => number;
 
-  bootstrap: (petId: string) => Promise<void>;
-  refresh: (petId: string) => Promise<void>;
-  loadMore: (petId: string) => Promise<void>;
+  bootstrap: (petId: string, options?: LegacyPageReadOptions) => Promise<void>;
+  refresh: (petId: string, options?: LegacyPageReadOptions) => Promise<void>;
+  loadMore: (petId: string, options?: LegacyPageReadOptions) => Promise<void>;
 
   replaceAll: (petId: string, items: MemoryRecord[]) => void;
   restoreFromCache: (petId: string, items: MemoryRecord[]) => void;
@@ -102,6 +102,7 @@ type RecordStore = {
 };
 
 const PAGE_SIZE = 20;
+type LegacyPageReadOptions = { prefetchImageUrls: boolean };
 // Record creation can start a background hydration refresh before the
 // navigation callback awaits refresh. Share that in-flight task per pet so
 // home never treats an already-running refresh as completed.
@@ -386,7 +387,7 @@ export const useRecordStore = create<RecordStore>((set, get) => ({
   // ---------------------------------------------------------
   // 최초 로딩
   // ---------------------------------------------------------
-  bootstrap: async petId => {
+  bootstrap: async (petId, options) => {
     if (!petId) return;
 
     get().ensurePetState(petId);
@@ -421,7 +422,7 @@ export const useRecordStore = create<RecordStore>((set, get) => ({
         petId,
         limit: PAGE_SIZE,
         cursor: null,
-        prefetchTop: 10,
+        prefetchTop: options?.prefetchImageUrls === false ? 0 : 10,
       });
 
       set(s => {
@@ -477,7 +478,7 @@ export const useRecordStore = create<RecordStore>((set, get) => ({
   // ---------------------------------------------------------
   // 새로고침(커서 리셋)
   // ---------------------------------------------------------
-  refresh: async (petId: string) => {
+  refresh: async (petId, options) => {
     if (!petId) return;
 
     const activeRefresh = refreshPromises.get(petId);
@@ -507,7 +508,7 @@ export const useRecordStore = create<RecordStore>((set, get) => ({
           petId,
           limit: PAGE_SIZE,
           cursor: null,
-          prefetchTop: 10,
+          prefetchTop: options?.prefetchImageUrls === false ? 0 : 10,
         });
 
         set(s => {
@@ -573,7 +574,7 @@ export const useRecordStore = create<RecordStore>((set, get) => ({
   // ---------------------------------------------------------
   // 더 불러오기(커서 기반) ✅ 최적화
   // ---------------------------------------------------------
-  loadMore: async petId => {
+  loadMore: async (petId, options) => {
     if (!petId) return;
 
     get().ensurePetState(petId);
@@ -608,7 +609,7 @@ export const useRecordStore = create<RecordStore>((set, get) => ({
         petId,
         limit: PAGE_SIZE,
         cursor: cursorSnapshot,
-        prefetchTop: 10,
+        prefetchTop: options?.prefetchImageUrls === false ? 0 : 10,
       });
 
       set(s => {

@@ -49,7 +49,7 @@ jest.mock('../src/components/records/RecordImageGallery', () => () => null);
 jest.mock('../src/screens/Records/components/RecordTagModal', () => () => null);
 jest.mock('../src/hooks/useKeyboardInset', () => ({ useKeyboardInset: () => 0 }));
 jest.mock('react-native-safe-area-context', () => ({ SafeAreaView: jest.requireActual('react-native').View, useSafeAreaInsets: () => ({ top: 24, bottom: 18, left: 0, right: 0 }) }));
-jest.mock('react-native-keyboard-controller', () => ({ KeyboardAwareScrollView: 'KeyboardScroll', useKeyboardState: () => false }));
+jest.mock('react-native-keyboard-controller', () => ({ KeyboardAwareScrollView: 'KeyboardScroll', KeyboardStickyView: 'KeyboardStickyView', useKeyboardState: () => false }));
 
 describe('grooming and hygiene record compatibility', () => {
   let tree: TestRenderer.ReactTestRenderer;

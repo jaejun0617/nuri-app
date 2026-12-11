@@ -160,6 +160,7 @@ jest.mock('react-native-safe-area-context', () => ({
 }));
 jest.mock('react-native-keyboard-controller', () => ({
   KeyboardAwareScrollView: 'KeyboardScroll',
+  KeyboardStickyView: 'KeyboardStickyView',
   useKeyboardState: () => false,
 }));
 jest.mock('../src/services/local/recordDraft', () => ({

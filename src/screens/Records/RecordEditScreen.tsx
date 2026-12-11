@@ -1,6 +1,7 @@
 import { AppHeaderLayout } from '../../components/navigation/AppHeaderLayout';
 import { APP_HEADER } from '../../components/navigation/headerAppearance';
 import CtaButton, { CtaText } from '../../components/records/TimelineButton';
+import { RecordFormActionViewport, recordFormFooterButton } from '../../components/records/RecordFormActionViewport';
 import RecordPhotoStrip from '../../components/records/RecordPhotoStrip';
 import TimelineArtwork from '../../components/records/TimelineArtwork';
 import RecordTagModal from './components/RecordTagModal';
@@ -962,6 +963,29 @@ function RecordEditContent() {
   // ---------------------------------------------------------
   // 10) UI
   // ---------------------------------------------------------
+  const fixedSave = !candidateWalk;
+  const saveAction = (
+    <CtaButton
+      role="primary"
+      loading={saving}
+      style={[styles.primary, saving && styles.primaryDisabled, fixedSave && recordFormFooterButton]}
+      onPress={onSubmit}
+      testID="record-edit-submit"
+      disabled={!dirty || !title.trim() || saving || !sourceReady || invalidCareSelection || Boolean(priceError)}
+      accessibilityLabel={saving ? '기록 수정 중' : '기록 수정 완료'}
+      accessibilityHint={
+        saving
+          ? '기록 수정을 완료할 때까지 잠시 기다려 주세요.'
+          : '두 번 탭하면 수정한 기록을 저장합니다.'
+      }
+      activeOpacity={0.9}
+    >
+      <CtaText preset="unifiedBody" styleOverridesPreset style={styles.primaryText}>
+        변경사항 저장
+      </CtaText>
+    </CtaButton>
+  );
+
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
       <SeasonalFormBackground uniform />
@@ -1002,10 +1026,12 @@ function RecordEditContent() {
           accessibilityRole="progressbar" accessibilityLabel="기록 불러오는 중">
           <ActivityIndicator color="#8A94A6" />
         </View>
-      ) : <KeyboardAwareScrollView
+      ) : <RecordFormActionViewport action={fixedSave ? saveAction : undefined} compactFooter bottomInset={insets.bottom} keyboardVisible={keyboardVisible}>
+        {footerOffset => <KeyboardAwareScrollView
         ref={scrollRef}
-        style={[styles.scroll, { marginBottom: keyboardVisible ? 0 : insets.bottom }]}
-        contentContainerStyle={[styles.scrollContent, { paddingBottom: 16 }]}
+        bottomOffset={footerOffset || undefined}
+        style={[styles.scroll, { marginBottom: fixedSave || keyboardVisible ? 0 : insets.bottom }]}
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: fixedSave ? footerOffset : 16 }]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="none"
@@ -1227,32 +1253,11 @@ function RecordEditContent() {
             })}
           </View>
 
-          <CtaButton
-            role="primary"
-            loading={saving}
-            style={[styles.primary, saving ? styles.primaryDisabled : null]}
-            onPress={onSubmit}
-            testID="record-edit-submit"
-            disabled={!dirty || !title.trim() || saving || !sourceReady || invalidCareSelection || Boolean(priceError)}
-            accessibilityLabel={saving ? '기록 수정 중' : '기록 수정 완료'}
-            accessibilityHint={
-              saving
-                ? '기록 수정을 완료할 때까지 잠시 기다려 주세요.'
-                : '두 번 탭하면 수정한 기록을 저장합니다.'
-            }
-            activeOpacity={0.9}
-          >
-            <CtaText
-              preset="unifiedBody"
-              styleOverridesPreset
-              style={styles.primaryText}
-            >
-              변경사항 저장
-            </CtaText>
-          </CtaButton>
+          {!fixedSave && saveAction}
 
         </SeasonalFormPanel>
       </KeyboardAwareScrollView>}
+      </RecordFormActionViewport>}
 
       {tagModalVisible && <RecordTagModal visible tagDraft={tagDraft} selectedTags={visibleTags} onClose={()=>setTagModalVisible(false)} onChangeTagDraft={setTagDraft} onSubmitDraftTag={()=>{if(!tagDraft.trim())return;setDirty(true);setTagsText(Array.from(new Set(parseRecordTags([...visibleTags,tagDraft].join(' ')))).join(' '));setTagDraft('');}} onRemoveTag={tag=>{setDirty(true);setTagsText(visibleTags.filter(value=>value!==tag).join(' '));}} />}
       {successModalVisible && <PremiumNoticeModal

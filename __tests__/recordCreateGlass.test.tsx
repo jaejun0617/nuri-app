@@ -45,6 +45,7 @@ jest.mock('react-native-safe-area-context', () => ({
 jest.mock('react-native-keyboard-controller', () => {
   const runtime = jest.requireActual('react') as typeof React;
   return {
+    KeyboardStickyView: 'KeyboardStickyView',
     useKeyboardState: (select: (state: { isVisible: boolean }) => unknown) => select({ isVisible: false }),
     KeyboardAwareScrollView: runtime.forwardRef((
       { children, ...props }: React.PropsWithChildren<Record<string, unknown>>,

@@ -25,9 +25,6 @@ export const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'flex-start',
   },
-  headerSideSlotRight: {
-    alignItems: 'flex-end',
-  },
   headerBackButton: {
     width: 48,
     height: 48,
@@ -39,23 +36,6 @@ export const styles = StyleSheet.create({
     textAlign: 'center',
 
      ...APP_HEADER.title },
-  searchToggleButton: {
-    width: 48,
-    height: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'transparent',
-  },
-  searchCard: {
-    width: undefined,
-    alignSelf: 'stretch',
-    marginHorizontal: 16,
-    marginTop: 12,
-    borderRadius: 20,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    gap: 8,
-  },
   searchInputWrap: {
     minHeight: 46,
     borderRadius: 14,
@@ -72,6 +52,29 @@ export const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '600',
   },
+  inlineSearchField: {
+    marginHorizontal: 16,
+    marginVertical: 8,
+    minHeight: 46,
+    borderWidth: 1,
+    borderColor: '#DDE2E8',
+    borderRadius: 8,
+    backgroundColor: '#FFFFFF',
+  },
+  inlineSearchInput: {
+    minWidth: 0,
+    minHeight: 44,
+    paddingVertical: 6,
+    color: '#243042',
+  },
+  inlineSearchMeta: {
+    width: undefined,
+    alignSelf: 'stretch',
+    marginHorizontal: 16,
+    marginTop: 0,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+  },
   searchClearButton: {
     width: 24,
     height: 24,
@@ -79,6 +82,7 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  inlineSearchClearButton: { width: 40, height: 44 },
   searchHelperText: {
     color: MUTED,
     lineHeight: 18,

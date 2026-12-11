@@ -1,6 +1,7 @@
 import { AppHeaderLayout } from '../../components/navigation/AppHeaderLayout';
 import { APP_HEADER } from '../../components/navigation/headerAppearance';
 import CtaButton, { CtaText } from '../../components/records/TimelineButton';
+import { RecordFormActionViewport, recordFormFooterButton } from '../../components/records/RecordFormActionViewport';
 import { RecordFieldGlass, SeasonalFormBackground, SeasonalFormPanel } from '../../components/records/TimelineFormSurface';
 import MedicalRecordFields from '../../components/records/MedicalRecordFields';
 // 파일: src/screens/Records/RecordCreateScreen.tsx
@@ -1354,6 +1355,33 @@ function RecordCreateContent() {
     navigation,
   ]);
 
+  const fixedSave = !isGps;
+  const saveAction = (
+    <CtaButton
+      role="primary"
+      loading={saving}
+      activeOpacity={0.9}
+      accessibilityLabel={saving ? '기록 저장 중' : '기록 남기기'}
+      accessibilityHint={
+        saving
+          ? '기록 저장이 완료될 때까지 잠시 기다려 주세요.'
+          : '두 번 탭하면 현재 기록을 저장합니다.'
+      }
+      style={[
+        styles.bottomSubmitBtn,
+        disabled && styles.bottomSubmitBtnDisabled,
+        fixedSave && recordFormFooterButton,
+      ]}
+      disabled={disabled}
+      testID="record-create-submit"
+      onPress={onSubmit}
+    >
+      <CtaText preset="unifiedBody" styleOverridesPreset style={styles.bottomSubmitText}>
+        기록 남기기
+      </CtaText>
+    </CtaButton>
+  );
+
   return (
     <View style={styles.screen}>
       <SeasonalFormBackground uniform />
@@ -1377,21 +1405,20 @@ function RecordCreateContent() {
           {isHealthCategory ? '건강 기록하기' : '기록하기'}
         </AppText>
 
-        <View style={[styles.headerSideSlot, styles.headerSideSlotRight]}>
-          <View />
-        </View>
+        <View style={[styles.headerSideSlot, styles.headerSideSlotRight]} />
       </AppHeaderLayout>
 
-      <KeyboardAwareScrollView
+      <RecordFormActionViewport action={fixedSave ? saveAction : undefined} bottomInset={insets.bottom} keyboardVisible={keyboardVisible}>
+        {footerOffset => <KeyboardAwareScrollView
         ref={scrollRef}
-        bottomOffset={spacing.md}
+        bottomOffset={footerOffset || spacing.md}
         style={styles.scroll}
         contentContainerStyle={[
           styles.content,
           {
-            paddingBottom: keyboardVisible
-              ? spacing.md
-              : insets.bottom + spacing.xxl,
+            paddingBottom: fixedSave
+              ? footerOffset
+              : keyboardVisible ? spacing.md : insets.bottom + spacing.xxl,
           },
         ]}
         keyboardShouldPersistTaps="handled"
@@ -1736,35 +1763,10 @@ function RecordCreateContent() {
           </View>
         ) : null}
 
-        <CtaButton
-          role="primary"
-          loading={saving}
-          activeOpacity={0.9}
-          accessibilityLabel={saving ? '기록 저장 중' : '기록 남기기'}
-          accessibilityHint={
-            saving
-              ? '기록 저장이 완료될 때까지 잠시 기다려 주세요.'
-              : '두 번 탭하면 현재 기록을 저장합니다.'
-          }
-          style={[
-            styles.bottomSubmitBtn,
-            disabled ? styles.bottomSubmitBtnDisabled : null,
-            !disabled ? {} : null,
-          ]}
-          disabled={disabled}
-          testID="record-create-submit"
-          onPress={onSubmit}
-        >
-          <CtaText
-            preset="unifiedBody"
-            styleOverridesPreset
-            style={styles.bottomSubmitText}
-          >
-            기록 남기기
-          </CtaText>
-        </CtaButton>
+        {!fixedSave && saveAction}
         </SeasonalFormPanel>
-      </KeyboardAwareScrollView>
+      </KeyboardAwareScrollView>}
+      </RecordFormActionViewport>
 
       <DatePickerModal
         visible={dateModalVisible}

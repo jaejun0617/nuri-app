@@ -10,18 +10,26 @@ import { formatRecordTimelineMeta } from '../../services/records/date';
 import { getTimelinePrimaryMemoryImageSource } from '../../services/records/imageSources';
 import type { MemoryRecord } from '../../services/supabase/memories';
 import { TIMELINE_DESIGN as C } from '../../theme/timelineDesign';
+import type { GalleryThumbnailPriority } from './recordGalleryPresentation';
 
 export const RecordGalleryThumbnail = memo(function RecordGalleryThumbnailView({
   record,
   onOpen,
   contextLabel,
+  priority,
 }: {
   record: MemoryRecord;
   onOpen?: (record: MemoryRecord) => void;
   contextLabel?: string;
+  priority?: GalleryThumbnailPriority;
 }) {
   const image = getTimelinePrimaryMemoryImageSource(record);
-  const { signedUrl } = useSignedMemoryImage(image.value, { variant: image.variant });
+  const { signedUrl } = useSignedMemoryImage(image.value, {
+    variant: image.variant,
+    enabled: priority !== 'offscreen',
+    defer: priority === 'next',
+    trackLoading: priority === undefined,
+  });
   const category = getRecordCategoryMeta(record);
   const title = record.title.trim() || category.label;
 
@@ -33,8 +41,9 @@ export const RecordGalleryThumbnail = memo(function RecordGalleryThumbnailView({
       onPress={onOpen ? () => onOpen(record) : undefined}
       style={styles.tile}
     >
-      {signedUrl ? (
-        <OptimizedImage uri={signedUrl} resizeMode="cover" style={styles.image} />
+      {signedUrl && priority !== 'offscreen' ? (
+        <OptimizedImage uri={signedUrl} resizeMode="cover" style={styles.image}
+          priority={priority === 'visible' ? 'high' : priority === 'next' ? 'low' : undefined} />
       ) : (
         <>
           <NuriSemanticIcon family="material" name={category.icon} size={24} color={C.muted} />
