@@ -285,6 +285,7 @@ describe('More account deletion confirmation', () => {
       );
     });
     expect(renderer.root.findAllByProps({ testID: 'more-monthly-expenses' })).toHaveLength(0);
+    expect(renderer.root.findAllByProps({ testID: 'more-entry-community-my-activity' })).toHaveLength(0);
     expect(mockMonthlyExpenses).not.toHaveBeenCalled();
     await TestRenderer.act(async () => renderer.unmount());
   });
@@ -340,6 +341,7 @@ describe('More account deletion confirmation', () => {
       'pet-activity-achievements',
       'indoor-activities',
       'community',
+      'community-my-activity',
       'nuri-ranking',
       'tips',
       'walk-nearby',
