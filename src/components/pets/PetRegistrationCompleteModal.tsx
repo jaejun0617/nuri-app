@@ -10,7 +10,8 @@ import type { Pet } from '../../store/petStore';
 import { formatPetCalendarAgeLabel } from '../../services/pets/age';
 import { formatPetCopy } from '../../utils/petDisplayName';
 import { ACTIVITY_READING_TYPE } from '../../theme/activityTypography';
-import { LAVENDER_CTA } from '../../app/theme/tokens/productAccent';
+import { useSeasonActionColors } from '../../app/theme/useSeasonActionColors';
+import { COMPLETION_MODAL_SCRIM, LAVENDER_CTA } from '../../app/theme/tokens/productAccent';
 
 const ornaments = [
   { source: require('../../assets/onboarding/profile-completion/album.png'), x: 24, y: 27, w: 208, h: 176 },
@@ -47,6 +48,7 @@ const RegisteredPetPhoto = memo(function RegisteredPetPhotoView({ uri, name }: {
 /** Saved-profile receipt only; never reads the globally selected pet. */
 function PetRegistrationCompleteModal({ visible, pet, onStart }: PetRegistrationCompleteModalProps) {
   const { width, height } = useWindowDimensions();
+  const season = useSeasonActionColors();
   const insets = useSafeAreaInsets();
   const panelWidth = Math.min(width * (728 / 852), 430);
   const scale = panelWidth / 728;
@@ -71,11 +73,9 @@ function PetRegistrationCompleteModal({ visible, pet, onStart }: PetRegistration
     <Modal transparent visible={visible && pet !== null} animationType="fade" statusBarTranslucent navigationBarTranslucent
       onRequestClose={startOnce}
       onShow={() => { const node = findNodeHandle(headingRef.current); if (node) AccessibilityInfo.setAccessibilityFocus(node); }}>
-      <View style={styles.backdrop} accessibilityViewIsModal>
+      <View testID="registered-pet-backdrop" style={styles.backdrop} accessibilityViewIsModal>
         <View testID="pet-registration-complete-panel" style={[styles.panel, { width: panelWidth, maxHeight, top, borderRadius: 52 * scale }]}
           onLayout={event => setPanelHeight(event.nativeEvent.layout.height)}>
-          <LinearGradient colors={['#E6DCFD', '#EAE2FD', '#E7DDFC']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
-            style={StyleSheet.absoluteFill} pointerEvents="none" />
           <ScrollView bounces={false} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 47 * scale }}>
             <View testID="registration-photo-area" style={{ height: 349 * scale, width: panelWidth }}>
               <View style={[styles.frameShadow, { left: 236 * scale, top: 49 * scale, width: 255 * scale, height: 243 * scale, borderRadius: 47 * scale }]}>
@@ -91,7 +91,7 @@ function PetRegistrationCompleteModal({ visible, pet, onStart }: PetRegistration
               </View>
             </View>
             <View style={{ paddingHorizontal: 48 * scale }}>
-              <View style={[styles.info, { minHeight: 110 * scale, borderRadius: 38 * scale }]}>
+              <View testID="registered-pet-info" style={[styles.info, { minHeight: 110 * scale, borderRadius: 38 * scale }]}>
                 <View ref={headingRef} accessible accessibilityRole="header" accessibilityLabel={pet?.name}>
                   <AppText testID="registered-pet-name" style={styles.name}>{pet?.name}</AppText>
                 </View>
@@ -113,8 +113,8 @@ function PetRegistrationCompleteModal({ visible, pet, onStart }: PetRegistration
                 {formatPetCopy('우리 아이와 함께할 소중한 추억들을', pet?.name)}{'\n'}차곡차곡 쌓아보세요.
               </AppText>
               <TouchableOpacity testID="pet-registration-start" accessibilityRole="button" accessibilityLabel="시작하기" activeOpacity={0.9}
-                onPress={startOnce} style={[styles.button, { marginTop: 30 * scale, minHeight: 112 * scale, borderRadius: 36 * scale }]}>
-                <LinearGradient colors={[...LAVENDER_CTA.gradient]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.buttonFill, { borderRadius: 36 * scale }]}>
+                onPress={startOnce} style={[styles.button, { shadowColor: season.main }, { marginTop: 30 * scale, minHeight: 112 * scale, borderRadius: 36 * scale }]}>
+                <LinearGradient colors={[season.main, season.main]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.buttonFill, { borderRadius: 36 * scale }]}>
                   <AppText style={styles.buttonText}>시작하기</AppText>
                 </LinearGradient>
               </TouchableOpacity>
@@ -127,15 +127,15 @@ function PetRegistrationCompleteModal({ visible, pet, onStart }: PetRegistration
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(53,35,103,0.32)' },
-  panel: { alignSelf: 'center', overflow: 'hidden', borderWidth: 1, borderColor: '#FEFDFF', shadowColor: '#3A2177', shadowOpacity: 0.25, shadowRadius: 6, shadowOffset: { width: 0, height: 3 }, elevation: 9 },
+  backdrop: { flex: 1, backgroundColor: COMPLETION_MODAL_SCRIM },
+  panel: { backgroundColor: '#FFFFFF', alignSelf: 'center', overflow: 'hidden', borderWidth: 1, borderColor: '#FEFDFF', shadowColor: '#3A2177', shadowOpacity: 0.25, shadowRadius: 6, shadowOffset: { width: 0, height: 3 }, elevation: 9 },
   frameShadow: { position: 'absolute', shadowColor: '#7146DA', shadowOpacity: 0.3, shadowRadius: 5, shadowOffset: { width: 0, height: 4 }, elevation: 4 },
   frame: { flex: 1, overflow: 'hidden', borderWidth: 1, borderColor: '#FEFDFF', padding: 2 },
   photoClip: { flex: 1, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   photo: { width: '100%', height: '100%' },
   photoFallback: { fontSize: 11, lineHeight: 17, textAlign: 'center', color: '#6653A8', paddingHorizontal: 8 },
   name: { ...ACTIVITY_READING_TYPE.title, color: '#370F81', textAlign: 'center', includeFontPadding: false },
-  info: { alignItems: 'stretch', paddingVertical: 12, paddingHorizontal: 12, gap: 10, backgroundColor: 'rgba(204,182,250,0.26)' },
+  info: { alignItems: 'stretch', paddingVertical: 12, paddingHorizontal: 12, gap: 10 },
   breedRow: { alignItems: 'center', gap: 3 },
   demographicsRow: { flexDirection: 'row', alignItems: 'stretch' },
   infoColumn: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5, gap: 3 },

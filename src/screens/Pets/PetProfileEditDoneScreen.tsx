@@ -9,7 +9,7 @@ import {
   View,
 } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
-import { LAVENDER_CTA } from '../../app/theme/tokens/productAccent';
+import { useSeasonActionColors } from '../../app/theme/useSeasonActionColors';
 import { PRODUCT_CANVAS_GRADIENT_COLORS } from '../../app/theme/tokens/colors';
 import { MenuGlassSurface } from '../../components/common/MenuGlassSurface';
 import {
@@ -40,6 +40,12 @@ type Route = RootScreenRoute<'PetProfileEditDone'>;
 export default function PetProfileEditDoneScreen() {
   const navigation = useNavigation<Nav>();
   const { params } = useRoute<Route>();
+  const season = useSeasonActionColors();
+  const seasonalHomeButton = {
+    backgroundColor: season.main,
+    borderColor: season.main,
+    boxShadow: `0px 6px 12px ${season.main}40`,
+  };
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const ownerId = useAuthStore(s => s.session?.user?.id ?? null);
@@ -95,7 +101,7 @@ export default function PetProfileEditDoneScreen() {
           onPress={onHome}
           accessibilityRole="button"
           accessibilityLabel="홈으로 가기"
-          style={styles.button}
+          style={[styles.button, seasonalHomeButton]}
         >
           <AppText
             preset="unifiedBody"
@@ -151,6 +157,7 @@ export default function PetProfileEditDoneScreen() {
         </AppText>
         <ProfileCompletionSummary
           summary={summary}
+          accentColor={season.main}
           uri={photoUri}
           onPhotoError={onPhotoError}
         />
@@ -161,10 +168,10 @@ export default function PetProfileEditDoneScreen() {
           onPress={onHome}
           accessibilityRole="button"
           accessibilityLabel="홈으로 가기"
-          style={styles.button}
+          style={[styles.button, seasonalHomeButton]}
         >
           <LinearGradient
-            colors={[...LAVENDER_CTA.gradient]}
+            colors={[season.main, season.main]}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={styles.buttonContent}
@@ -192,10 +199,12 @@ export default function PetProfileEditDoneScreen() {
 }
 
 function ProfileCompletionSummary({
+  accentColor,
   summary,
   uri,
   onPhotoError,
 }: {
+  accentColor?: string;
   summary: ReturnType<typeof buildProfileCompletionSummary>;
   uri: string | null;
   onPhotoError: () => void;
@@ -223,7 +232,7 @@ function ProfileCompletionSummary({
           <AppText
             preset="unifiedBody"
             styleOverridesPreset
-            style={styles.savedText}
+            style={[styles.savedText, accentColor ? { color: accentColor } : null]}
           >
             저장 완료
           </AppText>

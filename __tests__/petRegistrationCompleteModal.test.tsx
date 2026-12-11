@@ -4,6 +4,9 @@ import { Image, Modal, StyleSheet, ScrollView } from 'react-native';
 import { ThemeProvider } from 'styled-components/native';
 import { createTheme } from '../src/app/theme/theme';
 import PetRegistrationCompleteModal from '../src/components/pets/PetRegistrationCompleteModal';
+import { COMPLETION_MODAL_SCRIM } from '../src/app/theme/tokens/productAccent';
+import { getInteractionAccent } from '../src/theme/seasonal/interactionAccent';
+import { getSeasonalThemeKey } from '../src/theme/seasonal/season';
 import type { Pet } from '../src/store/petStore';
 
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 24, bottom: 24, left: 0, right: 0 }) }));
@@ -17,6 +20,17 @@ function render(props: Partial<React.ComponentProps<typeof PetRegistrationComple
   return tree;
 }
 describe('saved profile completion receipt', () => {
+  it('keeps paper white and transparent inside with a seasonal action', () => {
+    const tree = render();
+    const style = (id: string) => StyleSheet.flatten(tree.root.findByProps({ testID: id }).props.style);
+    expect(style('pet-registration-complete-panel').backgroundColor).toBe('#FFFFFF');
+    expect(style('registered-pet-info').backgroundColor ?? 'transparent').toBe('transparent');
+    expect(style('registered-pet-backdrop').backgroundColor).toBe(COMPLETION_MODAL_SCRIM);
+    const accent = getInteractionAccent(getSeasonalThemeKey());
+    const fill = tree.root.findAll(node => node.props.colors?.[0] === accent && node.props.colors?.[1] === accent);
+    expect(fill.length).toBeGreaterThan(0);
+    act(() => tree.unmount());
+  });
   it('renders the newly saved identity and correct Korean particle without reading selected pet', () => {
     const tree = render();
     const text = JSON.stringify(tree.toJSON());

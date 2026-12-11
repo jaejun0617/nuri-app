@@ -1,7 +1,8 @@
 import React, { memo, useEffect, useMemo, useState } from 'react';
 import { Image, Modal, Pressable, ScrollView, StyleSheet, TouchableOpacity, useWindowDimensions, View } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
-import { LAVENDER_CTA } from '../../app/theme/tokens/productAccent';
+import { useSeasonActionColors } from '../../app/theme/useSeasonActionColors';
+import { COMPLETION_MODAL_SCRIM, LAVENDER_CTA } from '../../app/theme/tokens/productAccent';
 import AppText from '../../app/ui/AppText';
 import NuriSemanticIcon from '../icons/NuriSemanticIcon';
 import { useOptionalSafeAreaInsets } from '../../hooks/useOptionalSafeAreaInsets';
@@ -31,7 +32,7 @@ const C = {
   accent: '#8354FF',
   track: '#E2D7FC',
   panel: 'rgba(131,84,255,0.055)',
-  overlay: 'rgba(24,20,45,0.40)',
+  overlay: COMPLETION_MODAL_SCRIM,
 };
 const COMPANION = require('../../assets/activity/growth-companion.png');
 const BRAND = require('../../assets/logo/logo_v2.png');
@@ -53,6 +54,7 @@ function PremiumRewardModalBase({
   onClose,
   onDismissToday,
 }: Props) {
+  const season = useSeasonActionColors();
   const insets = useOptionalSafeAreaInsets();
   const { width, height: windowHeight } = useWindowDimensions();
   const compact = width < 360 || windowHeight < 720;
@@ -100,12 +102,12 @@ function PremiumRewardModalBase({
                 <View style={styles.sparkTop} /><View style={styles.sparkBottom} />
               </View>
               <AppText testID="reward-xp-value" preset="unifiedTitle" styleOverridesPreset
-                style={[styles.rewardTitle, compact && styles.rewardTitleCompact]}>{rewardTitle}</AppText>
+                style={[styles.rewardTitle, compact && styles.rewardTitleCompact, { color: season.main }]}>{rewardTitle}</AppText>
               <View style={[styles.spark, styles.sparkRight]} pointerEvents="none" accessible={false}>
                 <View style={styles.sparkTop} /><View style={styles.sparkBottom} />
               </View>
             </View>
-            {leveledUp ? <AppText preset="unifiedMeta" styleOverridesPreset style={styles.levelUpText}>LEVEL UP</AppText> : null}
+            {leveledUp ? <AppText preset="unifiedMeta" styleOverridesPreset style={[styles.levelUpText, season && { color: season.main }]}>LEVEL UP</AppText> : null}
             <View style={styles.rewardPanel}>
               <View style={styles.metricRow}>
                 <View style={styles.metricCard}>
@@ -117,10 +119,10 @@ function PremiumRewardModalBase({
                   <AppText testID="reward-current-level" preset="unifiedTitle" styleOverridesPreset style={styles.metricValue}>Lv.{levelStatus.level}</AppText>
                 </View>
               </View>
-              <View testID="reward-level-progress" style={styles.levelProgressTrack}
+              <View testID="reward-level-progress" style={[styles.levelProgressTrack, season && { backgroundColor: season.point }]}
                 accessibilityRole="progressbar" accessibilityLabel="현재 레벨 성장"
                 accessibilityValue={{ min: 0, max: 100, now: Math.round(levelStatus.progress * 100) }}>
-                <LinearGradient colors={['#9064FF', '#7C50FF']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
+                <LinearGradient colors={[season.main, season.main]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
                   style={[styles.levelProgressFill, { width: `${Math.round(levelStatus.progress * 100)}%` }]} />
               </View>
               <AppText preset="unifiedMeta" styleOverridesPreset style={styles.levelStatusText}>{levelStatus.statusLabel}</AppText>
@@ -136,7 +138,7 @@ function PremiumRewardModalBase({
           </ScrollView>
           <TouchableOpacity testID="reward-confirm" accessibilityRole="button" accessibilityLabel="보상 안내 확인"
             onPress={confirm} style={styles.primaryButton} activeOpacity={0.85}>
-            <LinearGradient pointerEvents="none" accessible={false} colors={[...LAVENDER_CTA.gradient]}
+            <LinearGradient pointerEvents="none" accessible={false} colors={[season.main, season.main]}
               start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
             <AppText preset="unifiedLabel" styleOverridesPreset style={styles.primaryButtonText}>확인</AppText>
           </TouchableOpacity>
@@ -144,7 +146,7 @@ function PremiumRewardModalBase({
             <TouchableOpacity testID="reward-dismiss-today" accessibilityRole="checkbox"
               accessibilityLabel="오늘 하루 보상 안내 보지 않기" accessibilityState={{ checked: hideToday }}
               style={styles.dismissTodayButton} onPress={() => setHideToday(current => !current)}>
-              <View style={[styles.checkbox, hideToday && styles.checkboxChecked]}>
+              <View style={[styles.checkbox, hideToday && styles.checkboxChecked, season && { borderColor: season.main }, hideToday && season && { backgroundColor: season.main }]}>
                 {hideToday ? <NuriSemanticIcon family="feather" name="check" preserveOriginal size={13} color="#FFFFFF" accessible={false} /> : null}
               </View>
               <AppText preset="unifiedMeta" styleOverridesPreset style={styles.dismissTodayText}>오늘 하루 안 보기</AppText>

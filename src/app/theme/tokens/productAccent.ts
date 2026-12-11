@@ -26,3 +26,6 @@ export const LAVENDER_CTA = {
   border: '#7C54CC',
   arrow: '#FFFFFF',
 } as const;
+
+/** Shared by the two white completion dialogs. */
+export const COMPLETION_MODAL_SCRIM = 'rgba(24,20,45,0.40)';
