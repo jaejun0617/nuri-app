@@ -11,7 +11,7 @@ import {
   COMMUNITY_NOTICE_ICON_NAME,
 } from '../communityListPresentation';
 import { styles } from './PostCard.styles';
-import { COMMUNITY_LIST_COLORS, getCommunityCategoryPalette } from '../communityCategoryPalette';
+import { COMMUNITY_LIST_COLORS, getCategoryBadgeTone, getCommunityCategoryPalette } from '../communityCategoryPalette';
 import { useAuthStore } from '../../../store/authStore';
 import {
   communityPostReadKey,
@@ -23,6 +23,7 @@ type Props = {
   createdAtLabel: string;
   accentColor: string;
   onPressPost: (postId: string) => void;
+  useCategoryBadgeTones?: boolean;
 };
 
 function trimText(value: string | null | undefined) {
@@ -42,7 +43,7 @@ function resolvePostTitle(post: CommunityPost) {
   return firstContentLine || '내용이 없는 게시글';
 }
 
-function PostCardBase({ post, createdAtLabel, accentColor, onPressPost }: Props) {
+function PostCardBase({ post, createdAtLabel, accentColor, onPressPost, useCategoryBadgeTones }: Props) {
   const viewerId = useAuthStore(s => s.session?.user?.id ?? null);
   const readKey = communityPostReadKey(viewerId, post.id);
   const hasRead = useCommunityReadStore(s => s.readKeys[readKey] === true);
@@ -51,7 +52,9 @@ function PostCardBase({ post, createdAtLabel, accentColor, onPressPost }: Props)
   }, [post.id, viewerId]);
   const title = useMemo(() => resolvePostTitle(post), [post]);
   const categoryLabel = getCommunityCategoryLabel(post.category);
-  const categoryPalette = getCommunityCategoryPalette(post.category);
+  const categoryPalette = useCategoryBadgeTones
+    ? getCategoryBadgeTone(post.category)
+    : getCommunityCategoryPalette(post.category);
   const noticeColor = accentColor;
   const accessibilityLabel = getCommunityPostAccessibilityLabel(
     title,
@@ -211,6 +214,7 @@ const areEqual = (prev: Props, next: Props) =>
   prev.post.createdAt === next.post.createdAt &&
   prev.createdAtLabel === next.createdAtLabel &&
   prev.accentColor === next.accentColor &&
+  prev.useCategoryBadgeTones === next.useCategoryBadgeTones &&
   prev.onPressPost === next.onPressPost;
 
 export default memo(PostCardBase, areEqual);

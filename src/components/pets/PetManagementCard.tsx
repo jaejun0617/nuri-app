@@ -37,6 +37,7 @@ type Props = {
   pet: Pet;
   isSelected: boolean;
   availableWidth?: number;
+  seasonAccent?: string;
   onPressSelect: (petId: string) => void;
   onPressEdit: (petId: string) => void;
   onPressDelete: (petId: string) => void;
@@ -95,6 +96,7 @@ function CardActionContent({
   testID,
   accent = false,
   identityColor,
+  seasonAccent,
 }: {
   label: string;
   icon?: 'edit-2' | 'check';
@@ -102,19 +104,24 @@ function CardActionContent({
   testID: string;
   accent?: boolean;
   identityColor?: string | null;
+  seasonAccent?: string;
 }) {
+  const identityPalette = buildPetThemePalette(identityColor);
   // Restore the icon slot; equal side widths keep the label itself centered.
   return (
     <View style={styles.actionRow}>
       <View style={styles.iconSlot}>
         {icon === 'check' ? (
-          <View style={[styles.selectedCheck, { backgroundColor: buildPetThemePalette(identityColor).primary }]}>
+          <View
+            testID="pet-management-selected-check"
+            style={[styles.selectedCheck, { backgroundColor: seasonAccent ?? identityPalette.primary }]}
+          >
             <NuriSemanticIcon
               family="feather"
               name="check"
               preserveOriginal
               size={size}
-              color={buildPetThemePalette(identityColor).onPrimary}
+              color={seasonAccent ? '#FFFFFF' : identityPalette.onPrimary}
             />
           </View>
         ) : icon ? (
@@ -150,6 +157,7 @@ function PetManagementCard({
   pet,
   isSelected,
   availableWidth,
+  seasonAccent,
   onPressSelect,
   onPressEdit,
   onPressDelete,
@@ -252,7 +260,7 @@ function PetManagementCard({
           name={name}
           petId={pet.id}
           size={layout.photoSize}
-          accentColor={buildPetThemePalette(pet.themeColor).primary}
+          accentColor={seasonAccent ?? buildPetThemePalette(pet.themeColor).primary}
         />
         <View testID={`pet-info-${pet.id}`} style={styles.info}>
           <View style={styles.nameRow}>
@@ -365,6 +373,7 @@ function PetManagementCard({
               size={layout.actionSize}
               testID={`pet-selected-label-${pet.id}`}
               identityColor={pet.themeColor}
+              seasonAccent={seasonAccent}
               accent
             />
           </View>

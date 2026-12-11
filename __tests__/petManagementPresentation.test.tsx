@@ -285,6 +285,17 @@ describe('pet profile management reference and safety', () => {
       StyleSheet.flatten(button('pet-edit-' + pet.id).props.style).minHeight,
     ).toBeGreaterThanOrEqual(48);
   });
+  it.each(['#B74373', '#11748F', '#A4522E', '#6254B3'])(
+    'applies %s only to the photo ring and selected check',
+    seasonAccent => {
+      mount(<PetManagementCard pet={pet} isSelected {...callbacks} />);
+      const cardSurface = StyleSheet.flatten(view('pet-card-' + pet.id).props.style);
+      update(<PetManagementCard pet={pet} isSelected seasonAccent={seasonAccent} {...callbacks} />);
+      expect(StyleSheet.flatten(view('pet-card-' + pet.id).props.style)).toEqual(cardSurface);
+      expect(StyleSheet.flatten(view('pet-photo-frame-' + pet.id).props.style).borderColor).toBe(seasonAccent);
+      expect(StyleSheet.flatten(view('pet-management-selected-check').props.style).backgroundColor).toBe(seasonAccent);
+    },
+  );
   it('centers CTA labels and removes the profile edit pencil icon', () => {
     mount(<PetManagementCard pet={pet} isSelected {...callbacks} />);
     const edit = button('pet-edit-' + pet.id);

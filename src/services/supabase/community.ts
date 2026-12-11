@@ -407,6 +407,10 @@ function getConfirmedProfileNickname(
   return profile.nickname?.trim() || null;
 }
 
+function getSnapshotAuthorNickname(row: CommunityPostRow): string | null {
+  return row.author_snapshot_nickname?.trim() || null;
+}
+
 function normalizeImagePaths(row: CommunityPostRow): string[] {
   const rawPaths = Array.isArray(row.image_urls)
     ? row.image_urls
@@ -437,8 +441,7 @@ function normalizePost(
     looksLikeRemoteUrl(path),
   );
   const inlineRemoteImageUrl = inlineRemoteImageUrls[0] ?? null;
-  const snapshotAuthorNickname =
-    `${row.author_snapshot_nickname ?? ''}`.trim() || null;
+  const snapshotAuthorNickname = getSnapshotAuthorNickname(row);
   const snapshotName = `${row.pet_snapshot_name ?? ''}`.trim() || null;
   const snapshotSpecies = `${row.pet_snapshot_species ?? ''}`.trim() || null;
   const snapshotBreed = `${row.pet_snapshot_breed ?? ''}`.trim() || null;
@@ -944,6 +947,7 @@ function parseCommunityDetailResponse(data: unknown): CommunityPostRow | null {
 
 export async function fetchCommunityPosts(
   params: FetchCommunityPostsParams,
+  options?: { skipSnapshottedProfileReads?: boolean },
 ): Promise<{
   items: CommunityPost[];
   nextCursor: string | null;
@@ -1051,9 +1055,12 @@ export async function fetchCommunityPosts(
     }
   }
 
+  const profileRows = options?.skipSnapshottedProfileReads
+    ? pageRows.filter(row => !getSnapshotAuthorNickname(row))
+    : pageRows;
   const [profilesStage, petsStage, currentUserStage] = await Promise.all([
     measureCommunityListStage(() =>
-      fetchProfilesByUserIds(pageRows.map(row => row.user_id)),
+      fetchProfilesByUserIds(profileRows.map(row => row.user_id)),
     ),
     measureCommunityListStage(() =>
       fetchPetsByIds(pageRows.map(row => row.pet_id ?? '').filter(Boolean)),

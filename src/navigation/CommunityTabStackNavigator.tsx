@@ -1,7 +1,9 @@
 import React from 'react';
+import { Platform } from 'react-native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
 import CommunityListScreen from '../screens/Community/CommunityListScreen';
+import CommunityIllustratedFeed from '../screens/Community/CommunityIllustratedFeed';
 
 export type CommunityTabStackParamList = {
   CommunityTabList: undefined;
@@ -14,7 +16,7 @@ export default function CommunityTabStackNavigator() {
     <Stack.Navigator>
       <Stack.Screen
         name="CommunityTabList"
-        component={CommunityListScreen}
+        component={Platform.OS === 'android' ? CommunityIllustratedFeed : CommunityListScreen}
         options={{
           headerShown: false,
         }}

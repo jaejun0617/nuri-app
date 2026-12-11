@@ -1,4 +1,6 @@
 import { AppHeaderLayout } from '../../components/navigation/AppHeaderLayout';
+import { useEffectiveSeason } from '../../app/providers/SeasonPreferenceProvider';
+import { getInteractionAccent } from '../../theme/seasonal/interactionAccent';
 import { HeaderHelpButton } from '../../components/navigation/HeaderHelpButton';
 import { APP_HEADER } from '../../components/navigation/headerAppearance';
 import LavenderCtaFill from '../../app/ui/LavenderCtaFill';
@@ -68,6 +70,7 @@ export default function PetManagementScreen() {
   const route = useRoute<Route>();
   const insets = useSafeAreaInsets();
   const window = useWindowDimensions();
+  const seasonAccent = getInteractionAccent(useEffectiveSeason());
   const [containerWidth, setContainerWidth] = useState(window.width);
   const layout = getPetManagementLayout(containerWidth);
   const backRef = useRef<React.ComponentRef<typeof TouchableOpacity> | null>(
@@ -235,13 +238,14 @@ export default function PetManagementScreen() {
       <PetManagementCard
         pet={item}
         availableWidth={containerWidth}
+        seasonAccent={seasonAccent}
         isSelected={item.id === selectedPetId}
         onPressSelect={handleSelect}
         onPressEdit={handleEdit}
         onPressDelete={handleDelete}
       />
     ),
-    [containerWidth, handleDelete, handleEdit, handleSelect, selectedPetId],
+    [containerWidth, handleDelete, handleEdit, handleSelect, seasonAccent, selectedPetId],
   );
   return (
     <View

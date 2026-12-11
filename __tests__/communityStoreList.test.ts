@@ -729,11 +729,13 @@ describe('community list store pagination', () => {
 
     const refreshRequest = createDeferred<CommunityPostsResult>();
     mockedFetchCommunityPosts.mockReturnValueOnce(refreshRequest.promise);
+    const revision = useCommunityStore.getState().feedRevision;
     const request = useCommunityStore
       .getState()
       .invalidateCommunityVisibility('blocked-author');
 
     expect(useCommunityStore.getState().posts).toEqual([]);
+    expect(useCommunityStore.getState().feedRevision).toBe(revision + 1);
     expect(
       useCommunityStore.getState().postsById['blocked-post'],
     ).toBeUndefined();

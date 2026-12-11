@@ -76,6 +76,7 @@ function uniquePosts(posts: CommunityPost[]) {
 
 type CommunityStore = {
   posts: CommunityPost[];
+  feedRevision: number;
   postsById: Record<string, CommunityPost>;
   commentsByPostId: Record<string, CommunityComment[]>;
   latestCommentByPostId: Record<string, CommunityComment | null>;
@@ -526,6 +527,7 @@ export const useCommunityStore = create<CommunityStore>((set, get) => {
 
   return {
     posts: [],
+    feedRevision: 0,
     postsById: {},
     commentsByPostId: {},
     latestCommentByPostId: {},
@@ -852,6 +854,7 @@ export const useCommunityStore = create<CommunityStore>((set, get) => {
         });
 
         return {
+          feedRevision: prev.feedRevision + 1,
           posts: authorId
             ? prev.posts.filter(post => post.authorId !== authorId)
             : prev.posts,
@@ -1167,6 +1170,7 @@ export const useCommunityStore = create<CommunityStore>((set, get) => {
         // regular post into an already-fetched page because that could place it
         // above a notice returned by the RPC.
         posts: prev.posts,
+        feedRevision: prev.feedRevision + 1,
         postsById: { ...prev.postsById, [post.id]: post },
       }));
 
@@ -1180,7 +1184,10 @@ export const useCommunityStore = create<CommunityStore>((set, get) => {
     editPost: async (postId, params) => {
       await updateCommunityPost(postId, params);
       const current = get().postsById[postId];
-      if (!current) return;
+      if (!current) {
+        set(prev => ({ feedRevision: prev.feedRevision + 1 }));
+        return;
+      }
       const paths = resolveCommunityImageWritePaths(params);
       const nextAvatarUrl =
         params.petSnapshot !== undefined
@@ -1228,6 +1235,7 @@ export const useCommunityStore = create<CommunityStore>((set, get) => {
         petAvatarUrl: nextAvatarUrl,
         showPetAge: params.petSnapshot?.showPetAge ?? current.showPetAge,
       });
+      set(prev => ({ feedRevision: prev.feedRevision + 1 }));
     },
 
     removePost: async postId => {
@@ -1244,6 +1252,7 @@ export const useCommunityStore = create<CommunityStore>((set, get) => {
 
         return {
           posts: prev.posts.filter(post => post.id !== postId),
+          feedRevision: prev.feedRevision + 1,
           postsById: nextPost
             ? { ...prev.postsById, [postId]: nextPost }
             : prev.postsById,
@@ -1576,6 +1585,7 @@ export const useCommunityStore = create<CommunityStore>((set, get) => {
       communityCommentsRequestSequence += 1;
       set({
         posts: [],
+        feedRevision: get().feedRevision + 1,
         postsById: {},
         commentsByPostId: {},
         latestCommentByPostId: {},

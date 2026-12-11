@@ -14,6 +14,7 @@
 // - 숨겨진 헤더 정책과 reset 진입 흐름을 함부로 바꾸면 앱 첫 진입 UX가 흔들린다.
 
 import React from 'react';
+import { Platform } from 'react-native';
 import type { NavigatorScreenParams } from '@react-navigation/native';
 import TimelineStackNavigator, { type TimelineStackParamList } from './TimelineStackNavigator';
 import type { NotificationOpenReceipt, NotificationStartup } from '../services/notifications/openNotification';
@@ -57,6 +58,7 @@ import AnimalHospitalListScreen from '../screens/AnimalHospital/AnimalHospitalLi
 import AnimalHospitalDetailScreen from '../screens/AnimalHospital/AnimalHospitalDetailScreen';
 import AnimalHospitalAdminScreen from '../screens/AnimalHospital/AnimalHospitalAdminScreen';
 import CommunityListScreen from '../screens/Community/CommunityListScreen';
+import CommunityIllustratedFeed from '../screens/Community/CommunityIllustratedFeed';
 import CommunityDetailScreen from '../screens/Community/CommunityDetailScreen';
 import CommunityCommentsScreen from '../screens/Community/CommunityCommentsScreen';
 import CommunityCreateScreen from '../screens/Community/CommunityCreateScreen';
@@ -340,7 +342,7 @@ const FixedWeatherActivityRecordScreen = () => (
 );
 const FixedCommunityListScreen = () => (
   <FixedTypographyBoundary>
-    <CommunityListScreen />
+    {Platform.OS === 'android' ? <CommunityIllustratedFeed /> : <CommunityListScreen />}
   </FixedTypographyBoundary>
 );
 const FixedCommunityCreateScreen = () => (

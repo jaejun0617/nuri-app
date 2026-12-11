@@ -38,3 +38,14 @@ export function getCommunityCategoryPalette(
     ? UNCLASSIFIED_PALETTE
     : COMMUNITY_CATEGORY_PALETTE[category];
 }
+
+const CATEGORY_BADGE_TONES = {
+  question: { text: '#224A79', subtle: '#E4EEF9', onSelected: '#FFFFFF' },
+  info: { text: '#225C50', subtle: '#E0F1E9', onSelected: '#FFFFFF' },
+  daily: { text: '#77492B', subtle: '#F8EBDD', onSelected: '#FFFFFF' },
+  free: { text: '#5B417B', subtle: '#EFE6F7', onSelected: '#FFFFFF' },
+} as const satisfies Record<CommunityPostCategory, CommunityCategoryPalette>;
+
+export function getCategoryBadgeTone(category: CommunityPostCategory | null): CommunityCategoryPalette {
+  return category ? CATEGORY_BADGE_TONES[category] : UNCLASSIFIED_PALETTE;
+}
