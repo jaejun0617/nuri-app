@@ -30,7 +30,7 @@ it('moves only opted-in description copy to a centered independent help action',
     </AppHeaderLayout>);
   });
   expect(tree.root.findAllByProps({testID: 'app-header-subtitle'})).toHaveLength(0);
-  expect(tree.root.findAllByProps({testID: 'app-header-balance-start'})[0].props.style).toEqual({width: 44});
+  expect(tree.root.findAllByProps({testID: 'app-header-balance-start'})[0].props.style).toEqual({width: APP_HEADER.targetSize});
   const help = tree.root.findAllByProps({testID: 'header-description-help'})
     .find(node => typeof node.props.onPress === 'function');
   if (!help) throw new Error('Missing description help action');

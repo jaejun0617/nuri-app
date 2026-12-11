@@ -1,6 +1,6 @@
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
-import { Text, TouchableOpacity } from 'react-native';
+import { Pressable, Text } from 'react-native';
 import { ThemeProvider } from 'styled-components/native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createTheme } from '../src/app/theme/theme';
@@ -43,6 +43,7 @@ async function untilText(label: string) {
 afterEach(async () => {
   await act(async () => tree.unmount());
   client.clear();
+  read.mockReset();
   jest.clearAllMocks();
 });
 
@@ -54,7 +55,7 @@ it('keeps a failed read distinct and retries the same article without navigating
   expect(texts()).not.toContain('가이드를 찾지 못했어요');
   expect(texts()).not.toContain('private upstream message');
   expect(insertPetCareGuideEvents).not.toHaveBeenCalled();
-  const retry = tree.root.findAllByType(TouchableOpacity).find(n =>
+  const retry = tree.root.findAllByType(Pressable).find(n =>
     n.findAllByType(Text).some(t => t.props.children === '다시 불러오기'));
   expect(retry).toBeDefined();
   await act(async () => { await retry!.props.onPress(); });
