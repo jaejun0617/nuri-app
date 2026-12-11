@@ -140,7 +140,12 @@ internal class MemoryReader(private val ctx: ThemedReactContext) : ReactViewGrou
     if(taken && (ev.actionMasked==MotionEvent.ACTION_CANCEL || ev.actionMasked==MotionEvent.ACTION_UP)) {
       val shouldMove=ev.actionMasked==MotionEvent.ACTION_UP && candidate && !multiple && abs(travel)>=48*density && abs(travel)>=1.5f*abs(y-downY)
       if (translationX != 0f) settle(140L)
-      if(multiple && scale>1f && scale<1.04f) step("reset")
+      if (multiple && scale > 1f && scale < 1.04f) {
+        vertical = scroll(getChildAt(0))
+        val centerX = width * .5f
+        val centerY = height * .5f
+        zoom(1f, centerX, centerY, centerX, centerY)
+      }
       taken=false; candidate=false
       NativeGestureUtil.notifyNativeGestureEnded(this,ev)
       parent?.requestDisallowInterceptTouchEvent(false)
