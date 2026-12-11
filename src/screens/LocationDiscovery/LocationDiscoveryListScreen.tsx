@@ -1,3 +1,4 @@
+import { useSeasonActionColors } from '../../app/theme/useSeasonActionColors';
 import { AppHeaderLayout } from '../../components/navigation/AppHeaderLayout';
 import { HeaderHelpButton } from '../../components/navigation/HeaderHelpButton';
 import { MenuGlassSurface, MENU_GLASS_FRAME } from '../../components/common/MenuGlassSurface';
@@ -150,7 +151,8 @@ export default function LocationDiscoveryListScreen() {
     coordinateOverride,
   });
 
-  const petTheme = NEUTRAL_UI_PALETTE;
+  const actionColors = useSeasonActionColors();
+  const petTheme = { ...NEUTRAL_UI_PALETTE, primary: actionColors.main, deep: actionColors.main, tint: actionColors.sub, border: actionColors.main };
   const sortedItems = useMemo(
     () => sortWalkItems(discoveryState.items, sortOrder),
     [discoveryState.items, sortOrder],
@@ -318,7 +320,7 @@ export default function LocationDiscoveryListScreen() {
 
   return (
     <Screen noTopInset style={styles.screen}>
-        <AppHeaderLayout testID="walk-place-list-header" topInset={insets.top} subtitle="아이와 걸어볼 주변 장소를 살펴봐요">
+        <AppHeaderLayout testID="walk-place-list-header" topInset={insets.top} descriptionHelp subtitle="아이와 걸어볼 주변 장소를 살펴봐요">
           <View style={{ width: APP_HEADER.targetSize }}>
             <TouchableOpacity
               activeOpacity={0.88}
@@ -390,7 +392,7 @@ export default function LocationDiscoveryListScreen() {
                 <TouchableOpacity
                   key={`walk:recent:${entry.query}`}
                   activeOpacity={0.9}
-                  style={styles.recentSearchChip}
+                  style={[styles.recentSearchChip, { backgroundColor: actionColors.sub }]}
                   onPress={() => {
                     setSearchInput(entry.query);
                     setSubmittedQuery(entry.query);
@@ -399,7 +401,7 @@ export default function LocationDiscoveryListScreen() {
                 >
                   <AppText
                     preset="unifiedMeta"
-                    style={styles.recentSearchChipText}
+                    style={[styles.recentSearchChipText, { color: actionColors.main }]}
                   >
                     {entry.query}
                   </AppText>

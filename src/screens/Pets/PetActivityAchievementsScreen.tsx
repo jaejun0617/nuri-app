@@ -998,7 +998,7 @@ export default function PetActivityAchievementsScreen({ isolated }: {
           picker || categoryPicker || info || activeTitlePrompt ? 'no-hide-descendants' : 'auto'
         }
       >
-        <AppHeaderLayout subtitle="함께한 순간이 차곡차곡 쌓여요" topInset={insets.top} style={s.header}>
+        <AppHeaderLayout subtitle={null} topInset={insets.top} style={s.header}>
             <Pressable
               testID="activity-back"
               accessibilityRole="button"
@@ -1261,6 +1261,7 @@ export default function PetActivityAchievementsScreen({ isolated }: {
           iconName="shield"
           titleLines={['활동과 칭호 안내']}
           bodyLines={[
+            '함께한 순간이 차곡차곡 쌓여요',
             '나의 성장 XP는 계정 전체의 활동을 기준으로 해요.',
             '아이별 기록과 공통 활동은 따로 집계해요.',
             '획득한 칭호는 최고 기록을 보존하고, 도전 중인 연속 산책은 현재 기록을 보여줘요.',

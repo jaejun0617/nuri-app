@@ -1,3 +1,4 @@
+import { useSeasonActionColors } from '../../app/theme/useSeasonActionColors';
 import { AppHeaderLayout } from '../../components/navigation/AppHeaderLayout';
 import { APP_HEADER } from '../../components/navigation/headerAppearance';
 import AppTextInput from '../../app/ui/AppTextInput';
@@ -101,7 +102,8 @@ export default function GuideListScreen() {
         : null,
     [selectedPet],
   );
-  const petTheme = NEUTRAL_UI_PALETTE;
+  const actionColors = useSeasonActionColors();
+  const petTheme = { ...NEUTRAL_UI_PALETTE, primary: actionColors.main, deep: actionColors.main, tint: actionColors.sub, border: actionColors.main };
   const speciesDetailKey = selectedPet?.speciesDetailKey ?? null;
   const speciesDisplayName = selectedPet?.speciesDisplayName ?? null;
   const birthDate = selectedPet?.birthDate ?? null;
@@ -381,7 +383,7 @@ export default function GuideListScreen() {
   return (
     <SafeAreaView style={styles.screen} edges={['left', 'right', 'bottom']}>
       <SeasonalAmbientBackground season={season} appearance="light" />
-      <AppHeaderLayout subtitle="아이와의 일상에 필요한 이야기를 살펴봐요" style={[styles.header, { paddingTop: headerTopInset + 4 }]}>
+      <AppHeaderLayout descriptionHelp="집사꿀팁 안내" balanceHelpTitle={{ start: styles.headerSideSlot.width }} subtitle="아이와의 일상에 필요한 이야기를 살펴봐요" style={[styles.header, { paddingTop: headerTopInset + 4 }]}>
         <View style={styles.headerSideSlot}>
           <TouchableOpacity
             activeOpacity={0.88}
@@ -397,7 +399,6 @@ export default function GuideListScreen() {
           집사 꿀팁 가이드
         </AppText>
 
-        <View style={styles.headerSideSlot} />
       </AppHeaderLayout>
 
       {searchField}

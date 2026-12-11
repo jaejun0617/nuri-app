@@ -1,3 +1,4 @@
+import { useSeasonActionColors } from '../../app/theme/useSeasonActionColors';
 import { AppHeaderLayout } from '../../components/navigation/AppHeaderLayout';
 import { HeaderHelpButton } from '../../components/navigation/HeaderHelpButton';
 import { MenuGlassSurface, MENU_GLASS_FRAME } from '../../components/common/MenuGlassSurface';
@@ -63,7 +64,8 @@ export default function AnimalHospitalListScreen() {
     [discoveryState.items, listMode],
   );
 
-  const petTheme = NEUTRAL_UI_PALETTE;
+  const actionColors = useSeasonActionColors();
+  const petTheme = { ...NEUTRAL_UI_PALETTE, primary: actionColors.main, deep: actionColors.main, tint: actionColors.sub, border: actionColors.main };
 
   const onPressBack = useEntryAwareBackAction({
     entrySource: route.params?.entrySource,
@@ -183,7 +185,7 @@ export default function AnimalHospitalListScreen() {
 
   return (
     <Screen noTopInset style={[styles.screen, { paddingBottom: insets.bottom }]}>
-        <AppHeaderLayout testID="hospital-list-header" topInset={insets.top} subtitle="아이와 방문할 주변 동물병원을 살펴봐요">
+        <AppHeaderLayout testID="hospital-list-header" topInset={insets.top} descriptionHelp subtitle="아이와 방문할 주변 동물병원을 살펴봐요">
           <View style={{ width: APP_HEADER.targetSize }}>
             <TouchableOpacity
               activeOpacity={0.88}

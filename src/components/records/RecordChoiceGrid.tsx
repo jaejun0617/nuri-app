@@ -1,3 +1,4 @@
+import { useSeasonActionColors } from '../../app/theme/useSeasonActionColors';
 import React from 'react';
 import {
   StyleSheet,
@@ -37,6 +38,7 @@ export default function RecordChoiceGrid<Key extends string>({
 }) {
   const { fontScale, width } = useWindowDimensions();
   const columns = fontScale >= 1.3 || width < 360 ? 2 : requestedColumns ?? 3;
+  const accent = useSeasonActionColors();
   return (
     <View style={styles.root}>
       <View style={styles.grid}>
@@ -66,14 +68,14 @@ export default function RecordChoiceGrid<Key extends string>({
                   styles.chip,
                   textOnly && styles.textOnlyChip,
                   {
-                    backgroundColor: surfaceVariant === 'homeGlass' ? 'transparent' : active ? C.selected : C.surface,
-                    borderColor: surfaceVariant === 'homeGlass' ? 'transparent' : active ? C.primary : C.border,
+                    backgroundColor: surfaceVariant === 'homeGlass' ? 'transparent' : active ? accent.sub : C.surface,
+                    borderColor: surfaceVariant === 'homeGlass' ? 'transparent' : active ? accent.main : C.border,
                   },
                 ]}
               >
                 {surfaceVariant === 'homeGlass' ? <RecordFieldGlass selected={active} /> : null}
                 {multiple ? (
-                  <View style={[styles.check, active && styles.checked]}>
+                  <View style={[styles.check, active && { backgroundColor: accent.main, borderColor: accent.main }]}>
                     {active ? (
                       <NuriSemanticIcon family="feather" name="check" preserveOriginal
                         size={11} color={C.surface} testID="record-care-check"
@@ -81,7 +83,7 @@ export default function RecordChoiceGrid<Key extends string>({
                     ) : null}
                   </View>
                 ) : textOnly ? null : renderIcon ? renderIcon(option.key, active) : (
-                  <TimelineArtwork name={option.key} color={active ? C.primary : C.muted} />
+                  <TimelineArtwork name={option.key} color={active ? accent.main : C.muted} />
                 )}
                 <AppText
                   preset="unifiedMeta"
@@ -90,7 +92,7 @@ export default function RecordChoiceGrid<Key extends string>({
                     styles.label,
                     textOnly && styles.textOnlyLabel,
                     {
-                      color: active ? C.primary : C.muted,
+                      color: active ? accent.main : C.muted,
                     },
                   ]}
                 >
@@ -154,5 +156,4 @@ const styles = StyleSheet.create({
   disabled: { opacity: 0.5 },
   check: { width: 16, height: 16, borderRadius: 8, borderWidth: 1, borderColor: '#BAB3D2', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   checkGlyph: { lineHeight: 12, includeFontPadding: false, textAlign: 'center' },
-  checked: { backgroundColor: C.primary, borderColor: C.primary },
 });

@@ -1967,7 +1967,7 @@ export default function PetCreateScreen() {
       <BreedPickerHost><View style={[styles.screen, seasonalStyles.screen]} onTouchStart={() => { pickerOffset.current = null; }}>
         <View style={styles.topChrome}>
           <AppHeaderLayout testID="pet-create-header" topInset={insets.top}
-            subtitle="함께할 아이의 이야기를 시작해요" style={styles.header}>
+            descriptionHelp subtitle="함께할 아이의 이야기를 시작해요" style={styles.header}>
             <View style={styles.headerSideSlot}>
               {step === 2 || showStepOneExitButton ? (
                 <TouchableOpacity testID="pet-create-back" accessibilityRole="button"

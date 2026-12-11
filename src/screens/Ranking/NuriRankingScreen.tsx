@@ -97,7 +97,7 @@ export function NuriRankingView({ category, onCategoryChange, rows, myRow, mySta
     <LinearGradient testID="ranking-background" colors={[...PRODUCT_CANVAS_GRADIENT_COLORS]}
       start={{ x: 0, y: 0 }} end={{ x: 0.85, y: 1 }} pointerEvents="none" accessible={false} style={StyleSheet.absoluteFill} />
     <View testID="ranking-status-bar" pointerEvents="none" style={[s.statusBar, { height: topInset }]} />
-    <AppHeaderLayout subtitle="함께 쌓은 작은 순간들" style={[s.header, { paddingTop: topInset + 4 }]}>
+    <AppHeaderLayout subtitle={null} style={[s.header, { paddingTop: topInset + 4 }]}>
         <TouchableOpacity testID="ranking-back" accessibilityRole="button" accessibilityLabel="랭킹 화면 닫기" style={s.iconButton} onPress={onBack}>
           <Feather name="chevron-left" size={APP_HEADER.backIconSize} color={C.ink} />
         </TouchableOpacity>
@@ -184,7 +184,7 @@ export default function NuriRankingScreen() {
       refreshing={rankingQuery.isRefetching} onRefresh={onRefresh}
       onBack={backAction} onInfo={() => setInfo(true)} topInset={insets.top} bottomInset={insets.bottom} />
     <PremiumNoticeModal surfaceVariant="menuGlass" visible={info} eyebrow="누리 랭킹" titleLines={['랭킹 집계 기준']} iconName="shield" accentColor={C.accent}
-      bodyLines={['계정 전체의 누적 XP와 활동 지표를 기준으로 집계해요.', '산책은 XP, 글·댓글·건강·생활은 각 활동 수를 표시해요.', '현재 사용자는 나, 다른 사용자는 보호된 이름으로 표시해요.']}
+      bodyLines={['함께 쌓은 작은 순간들', '계정 전체의 누적 XP와 활동 지표를 기준으로 집계해요.', '산책은 XP, 글·댓글·건강·생활은 각 활동 수를 표시해요.', '현재 사용자는 나, 다른 사용자는 보호된 이름으로 표시해요.']}
       onClose={() => setInfo(false)} />
   </>;
 }

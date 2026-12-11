@@ -2,7 +2,7 @@ import React, { type PropsWithChildren } from 'react';
 import { StyleSheet, View, type ViewProps } from 'react-native';
 import { LavenderScreenBackground } from '../common/LavenderScreenBackground';
 import { HomeReflectiveGlass } from '../home/HomeReflectiveGlass';
-import { TIMELINE_DESIGN } from '../../theme/timelineDesign';
+import { useSeasonActionColors } from '../../app/theme/useSeasonActionColors';
 
 export type RecordSurfaceVariant = 'plain' | 'homeGlass';
 
@@ -22,6 +22,7 @@ export function RecordFieldGlass({
   selected?: boolean;
   borderRadius?: number;
 }) {
+  const accent = useSeasonActionColors();
   return (
     <HomeReflectiveGlass
       testID="record-field-glass"
@@ -34,7 +35,7 @@ export function RecordFieldGlass({
           pointerEvents="none"
           accessible={false}
           importantForAccessibility="no-hide-descendants"
-          style={[StyleSheet.absoluteFill, glassStyles.selected, { borderRadius }]}
+          style={[StyleSheet.absoluteFill, glassStyles.selected, { borderRadius, backgroundColor: accent.sub, borderColor: accent.main }]}
         />
       ) : null}
     </HomeReflectiveGlass>
@@ -44,8 +45,6 @@ export function RecordFieldGlass({
 const glassStyles = StyleSheet.create({
   paint: { ...StyleSheet.absoluteFill, marginTop: 0, width: 'auto' },
   selected: {
-    backgroundColor: 'rgba(125,77,250,0.08)',
     borderWidth: 1,
-    borderColor: TIMELINE_DESIGN.primary,
   },
 });

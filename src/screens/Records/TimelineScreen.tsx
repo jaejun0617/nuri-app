@@ -1429,7 +1429,7 @@ export default function TimelineScreen({ isolated }: { isolated?: ScopedTimeline
     return (
       <View style={[styles.screen, { paddingTop: insets.top }]}>
         <LavenderScreenBackground testID="timeline-background-gradient" />
-        <AppHeaderLayout subtitle="아이와 함께한 순간을 차곡차곡 모아요" topInset={0} style={styles.header}>
+        <AppHeaderLayout descriptionHelp subtitle="아이와 함께한 순간을 차곡차곡 모아요" topInset={0} style={styles.header}>
           <View style={styles.headerSideSlot}>
             <TouchableOpacity
               activeOpacity={0.88}

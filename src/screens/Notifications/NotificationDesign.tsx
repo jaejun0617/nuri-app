@@ -102,6 +102,9 @@ export function NotificationHeader({
 }) {
   return (
     <AppHeaderLayout
+      descriptionHelp={empty ? undefined : title + ' 안내'}
+      balanceHelpTitle={{ start: styles.back.width }}
+      endPlaceholder={<View style={styles.back} />}
       subtitle={
         empty
           ? `읽지 않은 알림 ${count}개`
@@ -132,7 +135,6 @@ export function NotificationHeader({
       >
         {title}
       </AppText>
-      <View style={styles.back} />
     </AppHeaderLayout>
   );
 }

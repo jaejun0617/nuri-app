@@ -28,6 +28,7 @@ import { useTheme } from 'styled-components/native';
 import AppText from '../../app/ui/AppText';
 import { spacing } from '../../app/theme/tokens/spacing';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
+import NoticeArtwork from '../../components/common/NoticeArtwork';
 import HeaderTextActionButton from '../../components/navigation/HeaderTextActionButton';
 import { useCommunityAuth } from '../../hooks/useCommunityAuth';
 import type { RootStackParamList } from '../../navigation/RootNavigator';
@@ -395,6 +396,8 @@ export default function CommunityEditScreen() {
         cancelRole="neutral"
         visible={exitConfirmVisible}
         tone="warning"
+        illustration={<NoticeArtwork name="discard" />}
+        illustratedActions
         title={getCommunityEditorExitDialogCopy('edit').title}
         message={getCommunityEditorExitDialogCopy('edit').message}
         confirmLabel={getCommunityEditorExitDialogCopy('edit').confirmLabel}

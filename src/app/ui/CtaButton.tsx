@@ -147,7 +147,7 @@ export default function CtaButton({
                 }]}
               />
             ) : null}
-            {variant !== 'solidLavender' && (role === 'primary' || role === 'primarySubtle') && !(!loading && disabled) ? (
+            {(variant === 'default' || variant === 'opaqueGlass') && (role === 'primary' || role === 'primarySubtle') && !(!loading && disabled) ? (
               <LavenderCtaFill pressed={pressed && !loading} radius={fillRadius} />
             ) : null}
             {typeof children === 'function' ? children(palette) : children}

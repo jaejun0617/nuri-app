@@ -1,3 +1,5 @@
+import { useSeasonActionColors } from '../../app/theme/useSeasonActionColors';
+import NoticeArtwork from '../../components/common/NoticeArtwork';
 import { AppHeaderLayout } from '../../components/navigation/AppHeaderLayout';
 import { APP_HEADER } from '../../components/navigation/headerAppearance';
 import CtaButton, { CtaText } from '../../app/ui/CtaButton';
@@ -92,7 +94,8 @@ export default function ScheduleListScreen() {
     () => pets.find(candidate => candidate.id === petId) ?? pets[0] ?? null,
     [petId, pets],
   );
-  const petTheme = NEUTRAL_UI_PALETTE;
+  const actionColors = useSeasonActionColors();
+  const petTheme = { ...NEUTRAL_UI_PALETTE, primary: actionColors.main, deep: actionColors.main, tint: actionColors.sub, border: actionColors.main };
 
   const bootstrap = useScheduleStore(s => s.bootstrap);
   const refresh = useScheduleStore(s => s.refresh);
@@ -191,7 +194,7 @@ export default function ScheduleListScreen() {
   return (
     <SafeAreaView style={styles.screen} edges={['left', 'right', 'bottom']}>
       <SeasonalAmbientBackground season={season} />
-      <AppHeaderLayout subtitle="아이와 함께할 일정을 모아봐요" style={[styles.header, { paddingTop: headerTopInset + 4 }]}>
+      <AppHeaderLayout descriptionHelp subtitle="아이와 함께할 일정을 모아봐요" style={[styles.header, { paddingTop: headerTopInset + 4 }]}>
         <TouchableOpacity
           accessibilityRole="button"
           accessibilityLabel="뒤로"
@@ -419,12 +422,12 @@ export default function ScheduleListScreen() {
         }}
         ListEmptyComponent={
           <View style={styles.empty}>
-            <NuriSemanticIcon
+            {petId && isError ? <NoticeArtwork name="retry" /> : <NuriSemanticIcon
               family="material"
               name="calendar-blank-outline"
               size={36}
               color={petTheme.primary}
-            />
+            />}
             <AppText
               preset="cardTitle"
               color={theme.colors.textPrimary}
@@ -448,7 +451,7 @@ export default function ScheduleListScreen() {
             </AppText>
             {isError ? (
               <CtaButton
-                role="primary"
+                role="primary" variant="seasonAccent"
                 accessibilityRole="button"
                 onPress={onRefresh}
                 style={styles.todayButton}
@@ -467,7 +470,7 @@ export default function ScheduleListScreen() {
         <CtaButton
           testID="schedule-list-fixed-create"
           role="primary"
-          variant="solidLavender"
+          variant="seasonAccent"
           solidFaceInset={createAppearance.faceInset}
           accessibilityLabel="일정 추가"
           style={styles.createButton}

@@ -8,6 +8,7 @@ import React, {
 import { AppState, StyleSheet, TouchableOpacity, useWindowDimensions, View } from 'react-native';
 import { useResponsiveTypography } from '../../app/providers/ResponsiveTypographyProvider';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
+import NoticeArtwork from '../../components/common/NoticeArtwork';
 import { useOwnerOperation } from '../../hooks/useOwnerOperation';
 import {
   useFocusEffect,
@@ -279,6 +280,8 @@ export default function UserNotificationsScreen() {
         />
       )}
       <ConfirmDialog
+        illustration={<NoticeArtwork name="delete" />}
+        illustratedActions
         visible={pendingDelete !== null}
         title={
           pendingDelete?.item

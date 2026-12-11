@@ -1,7 +1,9 @@
-import React, { useState } from 'react';
+import { useSeasonActionColors } from '../../app/theme/useSeasonActionColors';
+import React, { createContext, useContext, useState } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 import NuriSemanticIcon from '../icons/NuriSemanticIcon';
 import PremiumNoticeModal from '../common/PremiumNoticeModal';
+import NoticeArtwork from '../common/NoticeArtwork';
 import { APP_HEADER } from './headerAppearance';
 
 export const HEADER_HELP = {
@@ -19,7 +21,10 @@ export const HEADER_HELP = {
   },
   timeline: {
     title: '타임라인 안내',
-    body: ['선택한 아이의 기록을 월과 종류별로 모아 볼 수 있어요.', '최신순과 오래된순을 바꾸거나 기록을 눌러 자세히 확인해 주세요.'],
+    body: [
+      '선택한 아이의 기록을 월과 종류별로 모아 볼 수 있어요.',
+      '최신순과 오래된순을 바꾸거나 기록을 눌러 자세히 확인해 주세요.',
+    ],
   },
   healthReport: {
     title: '건강관리 안내',
@@ -55,19 +60,36 @@ export const HEADER_HELP = {
   },
 } as const;
 
-export function HeaderHelpButton({ topic, color = '#19152F' }: {
+export function HeaderHelpButton({ topic, color }: {
   topic: keyof typeof HEADER_HELP;
   color?: string;
 }) {
-  const [visible, setVisible] = useState(false);
+  const intro = useContext(HeaderHelpIntroContext);
   const help = HEADER_HELP[topic];
+  return <HeaderDescriptionButton title={help.title} color={color}
+    body={intro ? [intro, ...help.body] : help.body} topic={topic} />;
+}
+
+export const HeaderHelpIntroContext = createContext<string | null>(null);
+
+export function HeaderDescriptionButton({
+  title, body, color, topic,
+}: {
+  title: string;
+  body: readonly string[];
+  color?: string;
+  topic?: keyof typeof HEADER_HELP;
+}) {
+  const [visible, setVisible] = useState(false);
+  const palette = useSeasonActionColors();
   return <>
-    <Pressable testID={`header-help-${topic}`} accessibilityRole="button"
-      accessibilityLabel={help.title} style={styles.button} onPress={() => setVisible(true)}>
-      <NuriSemanticIcon family="feather" name="info" size={APP_HEADER.actionIconSize} color={color} preserveOriginal />
+    <Pressable testID={topic ? `header-help-${topic}` : 'header-description-help'} accessibilityRole="button"
+      accessibilityLabel={title} style={styles.button} onPress={() => setVisible(true)}>
+      <NuriSemanticIcon family="feather" name="info" size={APP_HEADER.actionIconSize} color={color ?? palette.main} preserveOriginal />
     </Pressable>
-    {visible ? <PremiumNoticeModal visible eyebrow="NURI" iconName="shield" titleLines={[help.title]}
-      bodyLines={help.body} confirmLabel="알겠어요" surfaceVariant="menuGlass" typographyMode="unified"
+    {visible ? <PremiumNoticeModal visible eyebrow="NURI" iconName="shield" titleLines={[title]}
+      illustration={topic === 'scheduleList' ? <NoticeArtwork name="schedule" /> : undefined}
+      bodyLines={body} accentColor={palette.main} confirmLabel="알겠어요" surfaceVariant="menuGlass" typographyMode="unified"
       onClose={() => setVisible(false)} /> : null}
   </>;
 }

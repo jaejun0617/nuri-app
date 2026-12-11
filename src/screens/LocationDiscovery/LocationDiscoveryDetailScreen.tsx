@@ -125,7 +125,7 @@ export default function LocationDiscoveryDetailScreen() {
     return (
       <Screen style={styles.screen}>
         <View style={styles.container}>
-          <AppHeaderLayout subtitle="함께 걷기 전 장소 정보를 확인해요" style={styles.header}>
+          <AppHeaderLayout descriptionHelp subtitle="함께 걷기 전 장소 정보를 확인해요" style={styles.header}>
             <View style={styles.headerSideSlot}>
               <TouchableOpacity
                 activeOpacity={0.88}
@@ -170,7 +170,7 @@ export default function LocationDiscoveryDetailScreen() {
   return (
     <Screen style={styles.screen}>
       <View style={styles.container}>
-        <AppHeaderLayout subtitle="함께 걷기 전 장소 정보를 확인해요" style={styles.header}>
+        <AppHeaderLayout descriptionHelp subtitle="함께 걷기 전 장소 정보를 확인해요" style={styles.header}>
           <View style={styles.headerSideSlot}>
             <TouchableOpacity
               activeOpacity={0.88}

@@ -1,3 +1,4 @@
+import { useSeasonActionColors } from '../../app/theme/useSeasonActionColors';
 import { ResponsiveNativeText as Text } from '../../app/ui/ResponsiveNativeText';
 import { AppHeaderLayout } from '../../components/navigation/AppHeaderLayout';
 import { HeaderHelpButton } from '../../components/navigation/HeaderHelpButton';
@@ -56,7 +57,8 @@ export default function ActivityGuideScreen() {
   const district = route.params?.district?.trim() || '현재 위치';
   const guide = useMemo(() => getIndoorActivityGuide(guideKey), [guideKey]);
 
-  const petTheme = NEUTRAL_UI_PALETTE;
+  const actionColors = useSeasonActionColors();
+  const petTheme = { ...NEUTRAL_UI_PALETTE, primary: actionColors.main, deep: actionColors.main, tint: actionColors.sub, border: actionColors.main };
   const onPressBack = useEntryAwareBackAction({
     entrySource: route.params?.entrySource,
     onHome: () => {
@@ -78,7 +80,7 @@ export default function ActivityGuideScreen() {
 
   return (
     <SafeAreaView style={styles.safe}>
-      <AppHeaderLayout subtitle="아이의 컨디션에 맞는 활동을 준비해요" style={styles.header}>
+      <AppHeaderLayout descriptionHelp subtitle="아이의 컨디션에 맞는 활동을 준비해요" style={styles.header}>
         <View style={styles.headerSideSlot}>
           <TouchableOpacity
             activeOpacity={0.88}

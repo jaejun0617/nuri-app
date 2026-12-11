@@ -34,6 +34,7 @@ type SecondaryAction = {
 type Props = {
   visible: boolean;
   eyebrow: string;
+  illustration?: React.ReactNode;
   iconName: NoticeIconName;
   titleLines: readonly string[];
   bodyLines: readonly string[];
@@ -66,6 +67,7 @@ function toAccessibilityText(lines: readonly string[]) {
 function PremiumNoticeModalBase({
   visible,
   eyebrow,
+  illustration,
   titleLines,
   bodyLines,
   accessibilityTitleLines,
@@ -170,6 +172,7 @@ function PremiumNoticeModalBase({
             </AppText>
 
             <View style={styles.copyBlock}>
+              {illustration}
               {titleLines.map((line, index) => (
                 <AppText
                   typographyRole="celebration"

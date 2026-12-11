@@ -53,6 +53,7 @@ import { useEffectiveSeason } from '../../app/providers/SeasonPreferenceProvider
 import { TIMELINE_SEASON_COLORS } from '../../theme/seasonal/timeline';
 import PostImageGallery from '../../components/community/PostImageGallery';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
+import NoticeArtwork from '../../components/common/NoticeArtwork';
 import PremiumNoticeModal from '../../components/common/PremiumNoticeModal';
 import { useCommunityAuth } from '../../hooks/useCommunityAuth';
 import type { RootStackParamList } from '../../navigation/RootNavigator';
@@ -1892,6 +1893,8 @@ export default function CommunityDiscussionContent({
         tone="warning"
         confirmRole="destructiveConfirm"
         cancelRole="neutral"
+        illustration={<NoticeArtwork name="discard" />}
+        illustratedActions
         title="작성 중인 글을 버릴까요?"
         message="버리면 작성 중인 글은 복구할 수 없어요."
         confirmLabel="초안 버리기"
@@ -1991,6 +1994,8 @@ export default function CommunityDiscussionContent({
         confirmLoading={deleting}
         visible={deleteConfirmVisible}
         tone="danger"
+        illustration={<NoticeArtwork name="delete" />}
+        illustratedActions
         title="게시글을 삭제할까요?"
         message={
           '삭제된 게시글은 복구되지 않아요.\n정말로 삭제할지 다시 확인해 주세요.'
@@ -2026,6 +2031,8 @@ export default function CommunityDiscussionContent({
         cancelRole="neutral"
         visible={commentDeleteTargetId !== null}
         tone="danger"
+        illustration={<NoticeArtwork name="delete" />}
+        illustratedActions
         title="댓글을 삭제할까요?"
         message={
           '삭제한 댓글은 복구되지 않아요.\n정말로 삭제할지 다시 확인해 주세요.'

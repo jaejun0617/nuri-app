@@ -1,3 +1,4 @@
+import { getInteractionAccent } from '../../theme/seasonal/interactionAccent';
 import type { SeasonKey } from '../../theme/seasonal/season';
 import type { AppTheme, ThemeMode } from './theme';
 import { LAVENDER_CTA, PRODUCT_CTA } from './tokens/productAccent';
@@ -12,7 +13,7 @@ export type CtaRole =
   | 'destructiveConfirm'
   | 'disabled';
 export type CtaState = 'default' | 'pressed' | 'loading' | 'disabled';
-export type CtaVariant = 'default' | 'solidLavender' | 'opaqueGlass';
+export type CtaVariant = 'default' | 'solidLavender' | 'opaqueGlass' | 'seasonAccent' | 'notice';
 export type CtaPalette = { background: string; text: string; border: string };
 
 export const DESTRUCTIVE_CTA = {
@@ -20,6 +21,15 @@ export const DESTRUCTIVE_CTA = {
   pressed: '#982936',
   text: '#FFFFFF',
 } as const;
+
+export const NOTICE_CTA = {
+  danger: { background: '#CE2434', pressed: '#A41D2A', text: '#FFFFFF' },
+  neutral: { background: '#F1F1F1', pressed: '#DFDFDF', text: '#353535' },
+} as const;
+
+const pressedAccent: Record<SeasonKey, string> = {
+  spring: '#9B365F', summer: '#0D6177', autumn: '#8B4426', winter: '#534697',
+};
 
 export const SEASON_CTA = {
   autumn: {
@@ -54,7 +64,7 @@ export const SEASON_CTA = {
 /** Action meaning owns the palette; pet colors and dates never enter this boundary. */
 export function resolveCtaPalette({
   role,
-  season: _season,
+  season,
   colorScheme,
   state = 'default',
   colors,
@@ -85,6 +95,18 @@ export function resolveCtaPalette({
           text: '#566271',
           border: 'rgba(86,98,113,0.16)',
         };
+  }
+  if (variant === 'notice' && role === 'destructiveConfirm') {
+    const background = pressed ? NOTICE_CTA.danger.pressed : NOTICE_CTA.danger.background;
+    return { background, border: background, text: NOTICE_CTA.danger.text };
+  }
+  if (variant === 'notice' && role === 'neutral') {
+    const background = pressed ? NOTICE_CTA.neutral.pressed : NOTICE_CTA.neutral.background;
+    return { background, border: background, text: NOTICE_CTA.neutral.text };
+  }
+  if (variant === 'seasonAccent' && (role === 'primary' || role === 'primarySubtle')) {
+    const background = pressed ? pressedAccent[season] : getInteractionAccent(season);
+    return { background, border: background, text: '#FFFFFF' };
   }
   if (variant === 'solidLavender' && (role === 'primary' || role === 'primarySubtle')) {
     const background = pressed ? PRODUCT_CTA.pressed : PRODUCT_CTA.primary;

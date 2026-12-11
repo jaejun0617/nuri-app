@@ -966,7 +966,7 @@ function RecordEditContent() {
   const fixedSave = !candidateWalk;
   const saveAction = (
     <CtaButton
-      role="primary"
+      role="primary" variant="seasonAccent"
       loading={saving}
       style={[styles.primary, saving && styles.primaryDisabled, fixedSave && recordFormFooterButton]}
       onPress={onSubmit}
@@ -989,7 +989,9 @@ function RecordEditContent() {
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
       <SeasonalFormBackground uniform />
-      <AppHeaderLayout subtitle="남겨둔 순간에 이야기를 더해요" style={styles.header}>
+      <AppHeaderLayout descriptionHelp="기록 수정 안내"
+        balanceHelpTitle={{ start: styles.headerSideSlot.width, end: styles.headerSideSlot.width }}
+        subtitle="남겨둔 순간에 이야기를 더해요" style={styles.header}>
         <View style={styles.headerSideSlot}>
           <TouchableOpacity
             activeOpacity={0.88}

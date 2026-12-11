@@ -608,6 +608,8 @@ function DetailHeader({
 }) {
   return (
     <AppHeaderLayout subtitle={subtitle}
+      descriptionHelp={healthDetail || subtitle !== readerSwipeSubtitle ? (healthDetail ? '건강 기록 안내' : '추억 상세 안내') : undefined}
+      balanceHelpTitle={{ start: styles.headerSideSlot.width, end: styles.headerSideSlot.width }}
       style={[styles.headerLink, { paddingTop: Math.max(topInset + 4, 12) }]}
     >
       <View style={styles.headerSideSlot}>

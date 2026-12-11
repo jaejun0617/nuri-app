@@ -807,7 +807,7 @@ export default function PetProfileEditScreen() {
   return (
     <BreedPickerHost><View style={[styles.screen, seasonalStyles.screen]}>
       <AppHeaderLayout testID="pet-edit-header" topInset={insets.top}
-        subtitle="아이의 새로운 모습을 프로필에 담아요"
+        descriptionHelp subtitle="아이의 새로운 모습을 프로필에 담아요"
         style={styles.header}
       >
         <View style={styles.headerSideSlot}>

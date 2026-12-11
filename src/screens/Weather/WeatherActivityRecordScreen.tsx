@@ -1,3 +1,4 @@
+import { useSeasonActionColors } from '../../app/theme/useSeasonActionColors';
 import { ResponsiveNativeText as Text, ResponsiveNativeTextInput as TextInput } from '../../app/ui/ResponsiveNativeText';
 import { AppHeaderLayout } from '../../components/navigation/AppHeaderLayout';
 import { APP_HEADER } from '../../components/navigation/headerAppearance';
@@ -101,7 +102,8 @@ function WeatherActivityRecordContent() {
   const district = route.params?.district?.trim() || '현재 위치';
   const guide = useMemo(() => getIndoorActivityGuide(guideKey), [guideKey]);
 
-  const petTheme = NEUTRAL_UI_PALETTE;
+  const actionColors = useSeasonActionColors();
+  const petTheme = { ...NEUTRAL_UI_PALETTE, primary: actionColors.main, deep: actionColors.main, tint: actionColors.sub, border: actionColors.main };
   const [tagModalVisible, setTagModalVisible] = useState(false);
   const onPressBack = useEntryAwareBackAction({
     // One back owner closes the embedded dialog before applying route history.
@@ -376,7 +378,7 @@ function WeatherActivityRecordContent() {
     <SafeAreaView testID="weather-activity-record-screen" style={styles.safe} edges={keyboardVisible ? ['top', 'left', 'right'] : ['top', 'left', 'right', 'bottom']}>
       <SeasonalFormBackground />
       <View style={styles.keyboardContent}>
-        <AppHeaderLayout subtitle="함께한 활동을 오늘의 기록으로 남겨요" style={styles.header}>
+        <AppHeaderLayout descriptionHelp="활동 기록 안내" balanceHelpTitle={{ start: styles.headerSideSlot.width }} subtitle="함께한 활동을 오늘의 기록으로 남겨요" style={styles.header}>
           <View style={styles.headerSideSlot}>
             <TouchableOpacity
               activeOpacity={0.88}
@@ -388,7 +390,6 @@ function WeatherActivityRecordContent() {
             </TouchableOpacity>
           </View>
           <Text style={[styles.headerTitle, APP_HEADER.title]}>기록하기</Text>
-          <View style={[styles.headerSideSlot, styles.headerSideSlotRight]} />
         </AppHeaderLayout>
 
         <RecordFormActionViewport action={saveAction} keyboardVisible={keyboardVisible}>

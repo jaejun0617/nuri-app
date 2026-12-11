@@ -1,3 +1,4 @@
+import { useSeasonActionColors } from '../../app/theme/useSeasonActionColors';
 import { ResponsiveNativeText as Text } from '../../app/ui/ResponsiveNativeText';
 import { AppHeaderLayout } from '../../components/navigation/AppHeaderLayout';
 import { HeaderHelpButton } from '../../components/navigation/HeaderHelpButton';
@@ -84,7 +85,8 @@ export default function IndoorActivityRecommendationsScreen() {
       pets.find(candidate => candidate.id === selectedPetId) ?? pets[0] ?? null,
     [pets, selectedPetId],
   );
-  const petTheme = NEUTRAL_UI_PALETTE;
+  const actionColors = useSeasonActionColors();
+  const petTheme = { ...NEUTRAL_UI_PALETTE, primary: actionColors.main, deep: actionColors.main, tint: actionColors.sub, border: actionColors.main };
   const weatherState = useWeatherGuide(district, route.params?.initialBundle, {
     initialCoordinates: route.params?.initialCoordinates,
     autoRefreshOnMount: !route.params?.initialBundle,
@@ -131,7 +133,7 @@ export default function IndoorActivityRecommendationsScreen() {
 
   return (
     <SafeAreaView style={styles.safe}>
-      <AppHeaderLayout subtitle="집에서도 함께 즐길 시간을 찾아봐요" style={styles.header}>
+      <AppHeaderLayout descriptionHelp subtitle="집에서도 함께 즐길 시간을 찾아봐요" style={styles.header}>
         <View style={styles.headerSideSlot}>
           <TouchableOpacity
             activeOpacity={0.88}

@@ -262,7 +262,7 @@ export default function PetManagementScreen() {
         }
       >
         <View style={styles.header}>
-          <AppHeaderLayout testID="pet-management-header" subtitle="함께하는 아이들의 프로필을 살펴봐요" topInset={insets.top}>
+          <AppHeaderLayout testID="pet-management-header" descriptionHelp subtitle="함께하는 아이들의 프로필을 살펴봐요" topInset={insets.top}>
             <TouchableOpacity
               ref={backRef}
               testID="pet-management-back"

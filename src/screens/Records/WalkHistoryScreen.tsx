@@ -88,7 +88,7 @@ export default function WalkHistoryScreen() {
       ]}
     >
       <SeasonalFormBackground />
-      <AppHeaderLayout subtitle="함께 걸었던 시간을 다시 돌아봐요" style={styles.header}>
+      <AppHeaderLayout descriptionHelp subtitle="함께 걸었던 시간을 다시 돌아봐요" style={styles.header}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="뒤로"

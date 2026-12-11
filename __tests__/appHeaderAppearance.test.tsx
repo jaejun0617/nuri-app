@@ -18,6 +18,31 @@ it.each([0, 24, 36])('uses the Activity inset contract without a second content 
   await act(async () => tree.unmount());
 });
 
+it('moves only opted-in description copy to a centered independent help action', async () => {
+  const more = jest.fn();
+  let tree!: TestRenderer.ReactTestRenderer;
+  await act(async () => {
+    tree = TestRenderer.create(<AppHeaderLayout descriptionHelp="상세 안내" subtitle="화면 설명"
+      balanceHelpTitle={{ start: 44, end: 44 }}>
+      <Pressable testID="back" />
+      <View />
+      <Pressable testID="more" onPress={more} />
+    </AppHeaderLayout>);
+  });
+  expect(tree.root.findAllByProps({testID: 'app-header-subtitle'})).toHaveLength(0);
+  expect(tree.root.findAllByProps({testID: 'app-header-balance-start'})[0].props.style).toEqual({width: 44});
+  const help = tree.root.findAllByProps({testID: 'header-description-help'})
+    .find(node => typeof node.props.onPress === 'function');
+  if (!help) throw new Error('Missing description help action');
+  await act(async () => help.props.onPress());
+  const notice = tree.root.find(n => n.type === ('PremiumNoticeModal' as React.ElementType));
+  expect(notice.props.bodyLines).toEqual(['화면 설명']);
+  await act(async () => notice.props.onClose());
+  await act(async () => tree.root.findByProps({testID: 'more'}).props.onPress());
+  expect(more).toHaveBeenCalledTimes(1);
+  await act(async () => tree.unmount());
+});
+
 it('keeps the schedule back target without a decorative ring', () => {
   const style: ViewStyle = StyleSheet.flatten(scheduleStyles.headerBackButton) ?? {};
   expect(style).toMatchObject({ width: 44, height: 44 });

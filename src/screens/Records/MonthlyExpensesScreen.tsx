@@ -105,7 +105,7 @@ export default function MonthlyExpensesScreen() {
   );
   return <SafeAreaView testID={preview ? 'monthly-expenses-preview' : 'monthly-expenses-live'} style={styles.screen} edges={['top', 'bottom', 'left', 'right']}>
     <LavenderScreenBackground testID="monthly-expenses-background-gradient" />
-    <AppHeaderLayout subtitle="아이를 위해 기록한 지출을 모아봐요" style={styles.header}>
+    <AppHeaderLayout subtitle={null} style={styles.header}>
       <TouchableOpacity accessibilityRole="button" accessibilityLabel="뒤로" style={styles.tool} onPress={onBack}>
         <NuriSemanticIcon family="feather" name="chevron-left" size={APP_HEADER.backIconSize} color={colors.ink} preserveOriginal />
       </TouchableOpacity>
@@ -174,7 +174,7 @@ export default function MonthlyExpensesScreen() {
       ListFooterComponent={<View style={styles.footer}><NuriSemanticIcon family="feather" name="info" size={14} color="#9A91B5" preserveOriginal /><AppText styleOverridesPreset style={styles.footerText}>타임라인에 기록한 지출만 표시돼요</AppText></View>}
     />
     <PremiumNoticeModal surfaceVariant="menuGlass" visible={infoOpen} eyebrow="NURI" iconName="shield" titleLines={['월별 지출 안내']}
-      bodyLines={['선택한 월과 아이의 타임라인에 기록한 비용을 모아요.', '병원·건강, 미용, 생활·용품을 포함해요.', '미용에는 목욕·위생에 기록한 비용도 포함해요.', '관리 항목이 여러 개여도 한 기록의 비용은 한 번만 합산해요.', ...(preview ? ['현재 화면은 디자인 검증용 데이터이며 실제 기록과 합산하지 않아요.'] : [])]}
+      bodyLines={['아이를 위해 기록한 지출을 모아봐요', '선택한 월과 아이의 타임라인에 기록한 비용을 모아요.', '병원·건강, 미용, 생활·용품을 포함해요.', '미용에는 목욕·위생에 기록한 비용도 포함해요.', '관리 항목이 여러 개여도 한 기록의 비용은 한 번만 합산해요.', ...(preview ? ['현재 화면은 디자인 검증용 데이터이며 실제 기록과 합산하지 않아요.'] : [])]}
       confirmLabel="알겠어요" accentColor={colors.accent} typographyMode="unified" onClose={() => setInfoOpen(false)} />
     <Modal testID="expense-pet-picker-modal" visible={petPickerOpen} transparent statusBarTranslucent navigationBarTranslucent animationType="fade" onRequestClose={() => setPetPickerOpen(false)}>
       <View style={styles.overlay}>

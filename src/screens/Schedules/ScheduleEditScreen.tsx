@@ -1,3 +1,4 @@
+import { useSeasonActionColors } from '../../app/theme/useSeasonActionColors';
 import { AppHeaderLayout } from '../../components/navigation/AppHeaderLayout';
 import { APP_HEADER } from '../../components/navigation/headerAppearance';
 import CtaButton, { CtaText } from '../../app/ui/CtaButton';
@@ -122,7 +123,8 @@ export default function ScheduleEditScreen() {
 
   const refresh = useScheduleStore(s => s.refresh);
 
-  const petTheme = NEUTRAL_UI_PALETTE;
+  const actionColors = useSeasonActionColors();
+  const petTheme = { ...NEUTRAL_UI_PALETTE, primary: actionColors.main, deep: actionColors.main, tint: actionColors.sub, border: actionColors.main };
 
   const [schedule, setSchedule] = useState<PetSchedule | null>(null);
   const [title, setTitle] = useState('');
@@ -561,7 +563,7 @@ export default function ScheduleEditScreen() {
 
   const saveButton = (
     <CtaButton
-      role="primary"
+      role="primary" variant="seasonAccent"
       loading={saving}
       activeOpacity={0.9}
       accessibilityLabel={
@@ -588,7 +590,7 @@ export default function ScheduleEditScreen() {
       edges={keyboardVisible ? ['left', 'right'] : ['left', 'right', 'bottom']}
     >
       <SeasonalFormBackground uniform />
-      <AppHeaderLayout subtitle="바뀐 일정을 아이의 하루에 맞춰 정리해요" style={[styles.header, { paddingTop: headerTopInset + 4 }]}>
+      <AppHeaderLayout descriptionHelp="일정 수정 안내" balanceHelpTitle={{ start: styles.balancedHeaderSlot.width }} subtitle="바뀐 일정을 아이의 하루에 맞춰 정리해요" style={[styles.header, { paddingTop: headerTopInset + 4 }]}>
         <View style={[styles.headerSideSlot, styles.balancedHeaderSlot]}>
           <TouchableOpacity
             activeOpacity={0.88}
@@ -606,7 +608,6 @@ export default function ScheduleEditScreen() {
         >
           일정 수정
         </AppText>
-        <View style={styles.balancedHeaderSlot} />
       </AppHeaderLayout>
 
       <KeyboardAvoidingView

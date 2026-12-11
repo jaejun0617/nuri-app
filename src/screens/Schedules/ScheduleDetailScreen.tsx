@@ -1,3 +1,4 @@
+import { useSeasonActionColors } from '../../app/theme/useSeasonActionColors';
 import { AppHeaderLayout } from '../../components/navigation/AppHeaderLayout';
 import { APP_HEADER } from '../../components/navigation/headerAppearance';
 import CtaButton, { CtaText } from '../../app/ui/CtaButton';
@@ -34,6 +35,7 @@ import NuriSemanticIcon from '../../components/icons/NuriSemanticIcon';
 
 import AppText from '../../app/ui/AppText';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
+import NoticeArtwork from '../../components/common/NoticeArtwork';
 import type { RootStackParamList } from '../../navigation/RootNavigator';
 import { resolveScheduleReturnTarget } from '../../navigation/scheduleReturn';
 import type { RootScreenRoute } from '../../navigation/types';
@@ -183,7 +185,8 @@ export default function ScheduleDetailScreen() {
       null,
     [petId, pets, schedule?.petId],
   );
-  const petTheme = NEUTRAL_UI_PALETTE;
+  const actionColors = useSeasonActionColors();
+  const petTheme = { ...NEUTRAL_UI_PALETTE, primary: actionColors.main, deep: actionColors.main, tint: actionColors.sub, border: actionColors.main };
   const draftScope = useMemo(
     () =>
       userId && schedule
@@ -588,7 +591,7 @@ export default function ScheduleDetailScreen() {
           decorationMode="reading"
         />
       </View>
-      <AppHeaderLayout subtitle="일정과 알림 내용을 한눈에 확인해요" style={[styles.header, { paddingTop: headerTopInset + 4 }]}>
+      <AppHeaderLayout descriptionHelp="일정 상세 안내" balanceHelpTitle={{ start: styles.headerSideSlot.width }} subtitle="일정과 알림 내용을 한눈에 확인해요" style={[styles.header, { paddingTop: headerTopInset + 4 }]}>
         <View style={styles.headerSideSlot}>
           <TouchableOpacity
             accessibilityRole="button"
@@ -612,7 +615,6 @@ export default function ScheduleDetailScreen() {
           일정 상세
         </AppText>
 
-        <View style={[styles.headerSideSlot, styles.headerSideSlotRight]} />
       </AppHeaderLayout>
 
       <ScrollView
@@ -946,6 +948,8 @@ export default function ScheduleDetailScreen() {
         confirmLoading={deleting}
         visible={deleteConfirmVisible}
         typographyMode="unified"
+        illustration={<NoticeArtwork name="delete" />}
+        illustratedActions
         title="일정을 삭제할까요?"
         message={
           '이 일정은 목록과 홈 카드에서 함께 사라지며\n삭제 후에는 다시 되돌릴 수 없어요.'

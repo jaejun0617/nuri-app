@@ -55,7 +55,7 @@ export default function AnimalHospitalDetailScreen() {
   const goBack = useCallback(() => {
     navigation.goBack();
   }, [navigation]);
-  const header = <AppHeaderLayout subtitle="방문 전 병원 정보를 차분히 확인해요">
+  const header = <AppHeaderLayout descriptionHelp subtitle="방문 전 병원 정보를 차분히 확인해요">
     <TouchableOpacity accessibilityRole="button" accessibilityLabel="뒤로가기" onPress={goBack}
       style={{ width: 48, height: 48, justifyContent: 'center', alignItems: 'center' }}>
       <Feather name="chevron-left" size={APP_HEADER.backIconSize} color={theme.colors.textPrimary} />

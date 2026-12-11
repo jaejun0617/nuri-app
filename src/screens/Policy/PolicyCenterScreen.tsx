@@ -55,7 +55,7 @@ export default function PolicyCenterScreen() {
       style={[styles.safe, { backgroundColor: theme.colors.background }]}
       edges={['top']}
     >
-      <AppHeaderLayout subtitle="누리를 이용하는 데 필요한 약속을 모았어요"
+      <AppHeaderLayout descriptionHelp="약관 및 정책 안내" balanceHelpTitle={{ start: styles.headerSide.width }} subtitle="누리를 이용하는 데 필요한 약속을 모았어요"
         style={[
           styles.header,
           {
@@ -81,7 +81,6 @@ export default function PolicyCenterScreen() {
         >
           약관 및 정책
         </AppText>
-        <View style={styles.headerSide} />
       </AppHeaderLayout>
 
       <ScrollView

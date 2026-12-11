@@ -25,6 +25,7 @@ import {
 import { useTheme } from 'styled-components/native';
 
 import ConfirmDialog from '../../components/common/ConfirmDialog';
+import NoticeArtwork from '../../components/common/NoticeArtwork';
 import { spacing } from '../../app/theme/tokens/spacing';
 import AppText from '../../app/ui/AppText';
 import { PRODUCT_CTA } from '../../app/theme/tokens/productAccent';
@@ -572,6 +573,8 @@ export default function CommunityCreateScreen() {
         cancelRole="neutral"
         visible={exitConfirmVisible}
         tone="warning"
+        illustration={<NoticeArtwork name="discard" />}
+        illustratedActions
         title={getCommunityEditorExitDialogCopy('create').title}
         message={exitSave === 'failed'
           ? '입력한 글을 임시저장하지 못했어요. 다시 저장하거나 계속 작성해 주세요.'
@@ -589,6 +592,8 @@ export default function CommunityCreateScreen() {
       />
       <ConfirmDialog
         visible={draftRead === 'failed'}
+        illustration={<NoticeArtwork name="retry" />}
+        illustratedActions
         title="임시저장한 글을 확인하지 못했어요"
         message="기존 글을 덮어쓰지 않도록 작성을 잠시 멈췄어요."
         confirmLabel="다시 불러오기"
@@ -645,6 +650,8 @@ export default function CommunityCreateScreen() {
       />
       <ConfirmDialog
         visible={confirmDiscard}
+        illustration={<NoticeArtwork name="discard" />}
+        illustratedActions
         title="이전 글을 버릴까요?"
         message="임시저장한 글을 지우고 새 글을 작성해요."
         confirmLabel="버리기"

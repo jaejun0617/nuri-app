@@ -72,7 +72,7 @@ export default function PolicyDetailScreen() {
       style={[styles.safe, { backgroundColor: theme.colors.background }]}
       edges={['top', 'bottom']}
     >
-      <AppHeaderLayout subtitle="서비스 이용에 필요한 내용을 확인해요"
+      <AppHeaderLayout descriptionHelp="정책 상세 안내" balanceHelpTitle={{ start: styles.headerSide.width }} subtitle="서비스 이용에 필요한 내용을 확인해요"
         style={[
           styles.header,
           {
@@ -98,7 +98,6 @@ export default function PolicyDetailScreen() {
         >
           {document?.title ?? '정책 안내'}
         </AppText>
-        <View style={styles.headerSide} />
       </AppHeaderLayout>
 
       <ScrollView

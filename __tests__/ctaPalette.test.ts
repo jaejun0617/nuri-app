@@ -116,3 +116,18 @@ describe('approved CTA role palette', () => {
     },
   );
 });
+
+it.each([
+  ['spring', '#B74373'], ['summer', '#11748F'],
+  ['autumn', '#A4522E'], ['winter', '#6254B3'],
+] as const)('keeps %s interaction, neutral and danger colors distinct', (season, main) => {
+  const context = { season, colorScheme: 'light' as const, colors };
+  const primary = resolveCtaPalette({ ...context, role: 'primary', variant: 'seasonAccent' });
+  expect(primary).toEqual({ background: main, border: main, text: '#FFFFFF' });
+  expect(whiteContrast(primary.background)).toBeGreaterThanOrEqual(4.5);
+  const neutral = resolveCtaPalette({ ...context, role: 'neutral', variant: 'notice' });
+  const danger = resolveCtaPalette({ ...context, role: 'destructiveConfirm', variant: 'notice' });
+  expect(neutral).toEqual({ background: '#F1F1F1', border: '#F1F1F1', text: '#353535' });
+  expect(danger).toEqual({ background: '#CE2434', border: '#CE2434', text: '#FFFFFF' });
+  expect(whiteContrast(danger.background)).toBeGreaterThanOrEqual(4.5);
+});

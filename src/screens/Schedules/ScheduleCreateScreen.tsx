@@ -1,3 +1,4 @@
+import { useSeasonActionColors } from '../../app/theme/useSeasonActionColors';
 import { AppHeaderLayout } from '../../components/navigation/AppHeaderLayout';
 import { APP_HEADER } from '../../components/navigation/headerAppearance';
 import CtaButton, { CtaText } from '../../app/ui/CtaButton';
@@ -83,7 +84,8 @@ export default function ScheduleCreateScreen() {
     return resolveSelectedPetId(pets, selectedPetId, routePetId);
   }, [pets, routePetId, selectedPetId]);
 
-  const petTheme = NEUTRAL_UI_PALETTE;
+  const actionColors = useSeasonActionColors();
+  const petTheme = { ...NEUTRAL_UI_PALETTE, primary: actionColors.main, deep: actionColors.main, tint: actionColors.sub, border: actionColors.main };
 
   const [exitConfirmVisible, setExitConfirmVisible] = useState(false);
   const onSaved = useCallback(
@@ -215,7 +217,7 @@ export default function ScheduleCreateScreen() {
 
   const saveButton = (
     <CtaButton
-      role="primary"
+      role="primary" variant="seasonAccent"
       loading={saving}
       activeOpacity={0.9}
       accessibilityLabel={
@@ -242,7 +244,7 @@ export default function ScheduleCreateScreen() {
       edges={keyboardVisible ? ['left', 'right'] : ['left', 'right', 'bottom']}
     >
       <SeasonalFormBackground uniform />
-      <AppHeaderLayout subtitle="아이와의 다음 일정을 준비해요" style={[styles.header, { paddingTop: headerTopInset + 4 }]}>
+      <AppHeaderLayout descriptionHelp="일정 추가 안내" balanceHelpTitle={{ start: styles.balancedHeaderSlot.width }} subtitle="아이와의 다음 일정을 준비해요" style={[styles.header, { paddingTop: headerTopInset + 4 }]}>
         <View style={[styles.headerSideSlot, styles.balancedHeaderSlot]}>
           <TouchableOpacity
             activeOpacity={0.88}
@@ -262,7 +264,6 @@ export default function ScheduleCreateScreen() {
           일정 추가
         </AppText>
 
-        <View style={styles.balancedHeaderSlot} />
       </AppHeaderLayout>
 
       <KeyboardAvoidingView

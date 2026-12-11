@@ -1,3 +1,6 @@
+import { useSeasonActionColors } from '../../app/theme/useSeasonActionColors';
+import NoticeArtwork from '../../components/common/NoticeArtwork';
+import CtaButton, { CtaText } from '../../app/ui/CtaButton';
 import { AppHeaderLayout } from '../../components/navigation/AppHeaderLayout';
 import { APP_HEADER } from '../../components/navigation/headerAppearance';
 import React, { useEffect, useRef, useState } from 'react';
@@ -105,7 +108,8 @@ function GuideArticle({ guideId }: { guideId: string }) {
   }
   const headerTopInset = Math.max(insets.top, 12);
   const ageInMonths = getAgeInMonthsFromBirthDate(selectedPet?.birthDate ?? null);
-  const petTheme = NEUTRAL_UI_PALETTE;
+  const actionColors = useSeasonActionColors();
+  const petTheme = { ...NEUTRAL_UI_PALETTE, primary: actionColors.main, deep: actionColors.main, tint: actionColors.sub, border: actionColors.main };
 
   useEffect(() => {
     if (!guideState.guide) return;
@@ -151,7 +155,7 @@ function GuideArticle({ guideId }: { guideId: string }) {
   return (
     <SafeAreaView style={styles.screen} edges={['left', 'right', 'bottom']}>
       <SeasonalAmbientBackground season={season} appearance="light" />
-      <AppHeaderLayout subtitle="아이에게 맞는 돌봄 이야기를 살펴봐요" style={[styles.topBar, { paddingTop: headerTopInset + 4 }]}>
+      <AppHeaderLayout descriptionHelp="집사꿀팁 상세 안내" balanceHelpTitle={{ start: styles.headerSideSlot.width }} subtitle="아이에게 맞는 돌봄 이야기를 살펴봐요" style={[styles.topBar, { paddingTop: headerTopInset + 4 }]}>
         <TouchableOpacity
           accessibilityRole="button"
           accessibilityLabel="가이드 목록으로 돌아가기"
@@ -172,7 +176,6 @@ function GuideArticle({ guideId }: { guideId: string }) {
             {showArticleTitle && guideState.guide ? guideState.guide.title : '집사 꿀팁 가이드'}
           </AppText>
         </View>
-        <View style={styles.headerSideSlot} />
       </AppHeaderLayout>
       {guideState.loading ? (
         <View style={styles.emptyCard}>
@@ -186,7 +189,7 @@ function GuideArticle({ guideId }: { guideId: string }) {
         </View>
       ) : !guideState.guide ? (
         <View style={styles.emptyCard}>
-          <Feather name="alert-circle" size={28} color={petTheme.primary} />
+          {guideState.failed ? <NoticeArtwork name="retry" /> : <Feather name="alert-circle" size={28} color={petTheme.primary} />}
           <AppText typographyRole="celebration" preset="unifiedTitle" style={styles.emptyTitle}>
             {guideState.failed ? '가이드를 불러오지 못했어요' : '가이드를 찾지 못했어요'}
           </AppText>
@@ -194,9 +197,9 @@ function GuideArticle({ guideId }: { guideId: string }) {
             {guideState.failed ? '잠시 후 다시 불러와 주세요.' : '비활성화되었거나 더 이상 제공되지 않는 콘텐츠일 수 있어요.'}
           </AppText>
           {guideState.failed && (
-            <TouchableOpacity accessibilityRole="button" style={styles.retryButton} onPress={guideState.refresh}>
-              <AppText preset="unifiedMeta" style={styles.retryLabel}>다시 불러오기</AppText>
-            </TouchableOpacity>
+            <CtaButton role="primary" variant="seasonAccent" style={styles.retryButton} onPress={guideState.refresh}>
+              <CtaText preset="unifiedMeta">다시 불러오기</CtaText>
+            </CtaButton>
           )}
         </View>
       ) : (

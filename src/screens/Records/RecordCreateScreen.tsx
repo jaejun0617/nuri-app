@@ -1,4 +1,5 @@
 import { AppHeaderLayout } from '../../components/navigation/AppHeaderLayout';
+import { useSeasonActionColors } from '../../app/theme/useSeasonActionColors';
 import { APP_HEADER } from '../../components/navigation/headerAppearance';
 import CtaButton, { CtaText } from '../../components/records/TimelineButton';
 import { RecordFormActionViewport, recordFormFooterButton } from '../../components/records/RecordFormActionViewport';
@@ -55,6 +56,7 @@ import { useOwnerOperation } from '../../hooks/useOwnerOperation';
 import { createRequestId, isRequestId } from '../../utils/requestId';
 import { spacing } from '../../app/theme/tokens/spacing';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
+import NoticeArtwork from '../../components/common/NoticeArtwork';
 import PremiumRewardModal from '../../components/common/PremiumRewardModal';
 import RecordPhotoStrip from '../../components/records/RecordPhotoStrip';
 import TimelineArtwork from '../../components/records/TimelineArtwork';
@@ -216,7 +218,8 @@ function RecordCreateContent() {
     () => pets.find(item => item.id === petId) ?? null,
     [petId, pets],
   );
-  const petTheme = { ...NEUTRAL_UI_PALETTE, primary: C.primary, deep: C.primary, soft: C.surface, tint: C.selected, border: C.border };
+  const actionColors = useSeasonActionColors();
+  const petTheme = { ...NEUTRAL_UI_PALETTE, primary: actionColors.main, deep: actionColors.main, soft: C.surface, tint: actionColors.sub, border: actionColors.main };
 
   const todayYmd = useMemo(() => toRecordYmd(new Date()), []);
 
@@ -1359,6 +1362,7 @@ function RecordCreateContent() {
   const saveAction = (
     <CtaButton
       role="primary"
+      variant={fixedSave ? 'seasonAccent' : undefined}
       loading={saving}
       activeOpacity={0.9}
       accessibilityLabel={saving ? '기록 저장 중' : '기록 남기기'}
@@ -1385,7 +1389,7 @@ function RecordCreateContent() {
   return (
     <View style={styles.screen}>
       <SeasonalFormBackground uniform />
-      <AppHeaderLayout subtitle="오늘의 순간을 아이의 기록으로 남겨요" style={[styles.header, { paddingTop: headerTopInset + 4 }]}>
+      <AppHeaderLayout descriptionHelp="기록 작성 안내" balanceHelpTitle={{ start: styles.headerSideSlot.width }} subtitle="오늘의 순간을 아이의 기록으로 남겨요" style={[styles.header, { paddingTop: headerTopInset + 4 }]}>
         <View style={styles.headerSideSlot}>
           <TouchableOpacity
             activeOpacity={0.88}
@@ -1405,7 +1409,6 @@ function RecordCreateContent() {
           {isHealthCategory ? '건강 기록하기' : '기록하기'}
         </AppText>
 
-        <View style={[styles.headerSideSlot, styles.headerSideSlotRight]} />
       </AppHeaderLayout>
 
       <RecordFormActionViewport action={fixedSave ? saveAction : undefined} bottomInset={insets.bottom} keyboardVisible={keyboardVisible}>
@@ -1786,7 +1789,7 @@ function RecordCreateContent() {
         streakDays={rewardNotice?.streakDays ?? null}
         title={rewardNotice?.title}
         message={rewardNotice?.message}
-        accentColor={petTheme.primary}
+        accentColor={C.primary}
         onClose={closeRewardNotice}
         onDismissToday={dismissRewardNoticeToday}
       />
@@ -1806,6 +1809,8 @@ function RecordCreateContent() {
         cancelRole="primary"
         visible={exitConfirmVisible}
         typographyMode="unified"
+        illustration={<NoticeArtwork name="discard" />}
+        illustratedActions
         title="작성을 멈추고 나갈까요?"
         message={
           '입력 중인 기록 내용은 임시 저장된 상태로 남아\n다음에 다시 이어서 작성할 수 있어요.'

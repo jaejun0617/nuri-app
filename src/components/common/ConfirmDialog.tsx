@@ -1,3 +1,4 @@
+import { useResponsiveTypography } from '../../app/providers/ResponsiveTypographyProvider';
 import React, { memo, useMemo } from 'react';
 import {
   Modal,
@@ -29,6 +30,8 @@ type Props = {
   visible: boolean;
   title: string;
   titleContent?: React.ReactNode;
+  illustration?: React.ReactNode;
+  illustratedActions?: boolean;
   message: string;
   confirmLabel: string;
   cancelLabel?: string;
@@ -85,6 +88,8 @@ function ConfirmDialogBase({
   visible,
   title,
   titleContent,
+  illustration,
+  illustratedActions = false,
   message,
   confirmLabel,
   cancelLabel = '취소',
@@ -100,17 +105,21 @@ function ConfirmDialogBase({
   keyboardAware = false,
   embedded = false,
   confirmRole: explicitConfirmRole,
-  cancelRole,
+  cancelRole: explicitCancelRole,
   cancelVariant,
   confirmLoading = false,
   surfaceVariant = 'default',
 }: Props) {
   const theme = useTheme();
   const confirmRole = explicitConfirmRole ?? (tone === 'danger' ? 'destructiveConfirm' : undefined);
+  const cancelRole = explicitCancelRole;
+  const artworkVariant = (role: CtaRole): CtaVariant =>
+    role === 'primary' || role === 'primarySubtle' ? 'seasonAccent' : 'notice';
   const insets = useOptionalSafeAreaInsets();
   const { height: windowHeight, width, fontScale } = useWindowDimensions();
+  const { readingScale } = useResponsiveTypography();
   const stackActions =
-    Boolean(confirmRole || cancelRole) && shouldStackCtaPair(width, fontScale);
+    Boolean(confirmRole || cancelRole) && shouldStackCtaPair(width, Math.max(fontScale, readingScale));
   const maxCardHeight = getResponsiveOverlayMaxHeight({
     windowHeight,
     topInset: insets.top,
@@ -178,6 +187,7 @@ function ConfirmDialogBase({
           keyboardShouldPersistTaps="handled"
         >
           <View style={styles.copyBlock}>
+            {illustration}
             {titleContent ?? <AppText
               preset={textPresets.title}
               style={[
@@ -226,7 +236,7 @@ function ConfirmDialogBase({
               <CtaButton
                 testID="confirm-dialog-cancel"
                 role={cancelRole}
-                variant={cancelVariant}
+                variant={illustratedActions ? artworkVariant(cancelRole) : cancelVariant}
                 accessibilityLabel={cancelLabel}
                 style={[
                   styles.button,
@@ -271,6 +281,7 @@ function ConfirmDialogBase({
               <CtaButton
                 testID="confirm-dialog-confirm"
                 role={confirmRole}
+                variant={illustratedActions ? artworkVariant(confirmRole) : undefined}
                 loading={confirmLoading}
                 disabled={confirmDisabled}
                 accessibilityLabel={confirmLabel}

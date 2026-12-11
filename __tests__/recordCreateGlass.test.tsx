@@ -15,7 +15,8 @@ import MedicalRecordFields from '../src/components/records/MedicalRecordFields';
 import RecordPhotoStrip from '../src/components/records/RecordPhotoStrip';
 import { RecordFieldGlass, SeasonalFormPanel } from '../src/components/records/TimelineFormSurface';
 import { LAVENDER_CANVAS } from '../src/theme/lavenderCanvas';
-import { TIMELINE_DESIGN } from '../src/theme/timelineDesign';
+import { getInteractionAccent } from '../src/theme/seasonal/interactionAccent';
+import { getSeasonalThemeKey } from '../src/theme/seasonal/season';
 import { emptyHealthCareDetails, getRecordCareOptions } from '../src/services/records/metadata';
 import { createMemory } from '../src/services/supabase/memories';
 import RecordCreateScreen from '../src/screens/Records/RecordCreateScreen';
@@ -103,7 +104,7 @@ describe('Create opt-in Home glass surfaces', () => {
     expect(byId(tree, 'home-reflective-glass-reflection').props.pointerEvents).toBe('none');
     const selection = byId(tree, 'record-field-glass-selection');
     expect(selection.props.pointerEvents).toBe('none');
-    expect(StyleSheet.flatten(selection.props.style)).toMatchObject({ borderColor: TIMELINE_DESIGN.primary, borderWidth: 1 });
+    expect(StyleSheet.flatten(selection.props.style)).toMatchObject({ borderColor: getInteractionAccent(getSeasonalThemeKey()), borderWidth: 1 });
   });
 
   it('keeps plain shared tiles and medical inputs unchanged by default', () => {
