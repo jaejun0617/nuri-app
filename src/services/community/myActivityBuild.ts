@@ -1,3 +1,3 @@
-// The isolated bundle opts in. General activation requires the three private views
-// and the account/visibility contract to be attested for its configured backend.
-export const myActivityEnabled: boolean = false;
+// Enabled after the three account-scoped views in migration 20261204090000
+// were verified on the configured production backend.
+export const myActivityEnabled: boolean = true;
