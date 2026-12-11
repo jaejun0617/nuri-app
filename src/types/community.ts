@@ -197,6 +197,7 @@ export type CommunityPost = {
   category: CommunityPostCategory | null;
   likeCount: number;
   commentCount: number;
+  reportedCommentCount?: number;
   viewCount: number;
   isNotice: boolean;
   noticePublishedAt: string | null;

@@ -11,6 +11,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import FollowingPosts from './FollowingPosts';
 import {
   ActivityIndicator,
   AppState,
@@ -1672,6 +1673,7 @@ export default function CommunityDiscussionContent({
 
   if (!post) return null;
 
+  const feedOrigin = 'feedOrigin' in route.params ? route.params.feedOrigin : undefined;
   const writeCommentLabel = discussion.summaryStatus === 'ready' && discussion.total === 0
     ? '첫 댓글을 남겨주세요' : '댓글을 남겨주세요';
   return (
@@ -1755,6 +1757,19 @@ export default function CommunityDiscussionContent({
                 </AppText>
                 <Feather name="chevron-right" size={15} color={theme.colors.textSecondary} />
               </TouchableOpacity>
+            )}
+            {mode === 'post' && isFocused && detailStatus === 'ready' && feedOrigin && (
+              <FollowingPosts
+                origin={feedOrigin}
+                postId={postId}
+                disabled={commentSubmitting || blocking || deleting || menuVisible || blockConfirmVisible ||
+                  deleteConfirmVisible || !!reportTarget || !!commentDeleteTargetId || commentSortModalVisible || !!draftAction}
+                open={(id, cursor) => {
+                  if (!navigation.isFocused()) return;
+                  followingReturnOffset.current = currentScrollOffsetRef.current;
+                  navigation.push('CommunityDetail', { postId: id, feedOrigin: { key: feedOrigin.key, cursor } });
+                }}
+              />
             )}
           </>}
           renderItem={renderCommentThread}

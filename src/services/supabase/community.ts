@@ -508,6 +508,10 @@ function normalizePost(
     // Do not reconstruct it from client-visible likes rows.
     likeCount: normalizeCountValue(row.like_count),
     commentCount: normalizeCountValue(row.comment_count),
+    reportedCommentCount: typeof row.comment_count === 'number' &&
+      Number.isSafeInteger(row.comment_count) && row.comment_count >= 0
+      ? row.comment_count
+      : undefined,
     viewCount: normalizeCountValue(row.view_count),
     isNotice: row.is_notice === true,
     noticePublishedAt: row.notice_published_at ?? null,

@@ -8,6 +8,8 @@ import { TIMELINE_DESIGN as C, TIMELINE_TYPE as T } from '../../theme/timelineDe
 import { StyleSheet } from 'react-native';
 import { lightColors, PRODUCT_CANVAS_COLOR } from '../../app/theme/tokens/colors';
 
+const managementDanger = '#CE2434';
+
 const baseStyles = StyleSheet.create({
   screen: {
     flex: 1,
@@ -450,6 +452,17 @@ export const styles = StyleSheet.create({
   sheetBackdrop:{...baseStyles.sheetBackdrop,backgroundColor:C.overlay},
   actionSheet:{...baseStyles.actionSheet,borderTopLeftRadius:20,borderTopRightRadius:20,padding:16,backgroundColor:'transparent',gap:0},
   sheetActionRow:{minHeight:64,flexDirection:'row',alignItems:'center',gap:16,borderBottomWidth:1,borderBottomColor:C.border},
-  sheetActionText:{...T.card,color:C.ink,flex:1},sheetActionDeleteText:{...T.card,color:C.ink,flex:1},
+  sheetActionText:{...T.card,color:C.ink,flex:1,minWidth:0},
+  sheetRedesign: { maxHeight: '86%', maxWidth: 600, paddingHorizontal: 16, paddingTop: 10, borderBottomLeftRadius: 0, borderBottomRightRadius: 0 },
+  sheetHandle: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: '#CDD2D9', marginBottom: 10 },
+  sheetTitle: { color: C.ink, marginBottom: 12 },
+  sheetScrollable: { flexGrow: 0, flexShrink: 1 },
+  sheetContent: { gap: 8 },
+  sheetEditEntry: { minHeight: 52, paddingHorizontal: 12, paddingVertical: 8, borderBottomWidth: 0, backgroundColor: 'rgba(255,255,255,0.65)' },
+  sheetDangerEntry: { minHeight: 52, paddingHorizontal: 12, paddingVertical: 8, borderBottomWidth: 0, backgroundColor: managementDanger + '0C' },
+  sheetDangerPressed: { backgroundColor: managementDanger + '1A' },
+  sheetDangerText: { color: managementDanger },
+  sheetChevron: { width: 22, minHeight: 24, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
+  sheetClose: { marginTop: 12, flexShrink: 0 },
 
 });

@@ -10,6 +10,10 @@ import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import AppText from '../../app/ui/AppText';
 import { fetchCommunityPosts } from '../../services/supabase/community';
 import {
+  captureTrailPages,
+  type TrailPage,
+} from '../../services/community/feedTrail';
+import {
   appendPage,
   type FeedPage,
   type FeedQuery,
@@ -25,7 +29,7 @@ type Props = {
   query: FeedQuery;
   accent: string;
   active: boolean;
-  open: (id: string) => void;
+  open: (id: string, query: FeedQuery, pages: readonly TrailPage[]) => void;
   listRef?: React.Ref<FlashListRef<CommunityPost>>;
   onTopVisibilityChange?: (visible: boolean) => void;
   bottomPadding?: number;
@@ -118,17 +122,26 @@ export default function CommunityContinuousList({
     },
     [onTopVisibilityChange],
   );
+  const openPost = useCallback(
+    (id: string) =>
+      open(
+        id,
+        { filter, category, query: text },
+        captureTrailPages(livePages.current, id),
+      ),
+    [category, filter, open, text],
+  );
   const renderItem = useCallback(
     ({ item }: { item: CommunityPost }) => (
       <PostCard
         post={item}
         createdAtLabel={formatCommunityListTimestamp(item.createdAt)}
         accentColor={accent}
-        onPressPost={open}
+        onPressPost={openPost}
         useCategoryBadgeTones
       />
     ),
-    [accent, open],
+    [accent, openPost],
   );
 
   const footer =

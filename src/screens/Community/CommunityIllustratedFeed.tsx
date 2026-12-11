@@ -48,6 +48,10 @@ import CommunityContinuousList from './CommunityContinuousList';
 import CommunityBackButton from './CommunityBackButton';
 import { styles } from './CommunityListScreen.styles';
 import { COMMUNITY_LIST_COLORS } from './communityCategoryPalette';
+import {
+  startFeedTrail,
+  type TrailPage,
+} from '../../services/community/feedTrail';
 
 const tabs = [
   ['all', '전체', require('../../assets/community/feed-tabs/all.png')],
@@ -67,9 +71,9 @@ type Nav = NativeStackNavigationProp<RootStackParamList, 'CommunityList'>;
 
 export default function CommunityIllustratedFeed() {
   const owner = useAuthStore(s => s.session?.user.id ?? null);
-  return <Feed key={owner ?? 'guest'} />;
+  return <Feed key={owner ?? 'guest'} owner={owner} />;
 }
-function Feed() {
+function Feed({ owner }: { owner: string | null }) {
   const nav = useNavigation<Nav>();
   const route = useRoute<RootScreenRoute<'CommunityList'>>();
   const insets = useSafeAreaInsets();
@@ -145,8 +149,18 @@ function Feed() {
     onFallback: () => (searchOpen ? closeSearch() : nav.goBack()),
   });
   const open = useCallback(
-    (postId: string) => nav.navigate('CommunityDetail', { postId }),
-    [nav],
+    (postId: string, sourceQuery: FeedQuery, pages: readonly TrailPage[]) => {
+      if (
+        !focused ||
+        (useAuthStore.getState().session?.user.id ?? null) !== owner
+      )
+        return;
+      const feedOrigin = owner
+        ? startFeedTrail(owner, sourceQuery, pages)
+        : undefined;
+      nav.navigate('CommunityDetail', { postId, feedOrigin });
+    },
+    [focused, nav, owner],
   );
   const context: FeedQuery = {
     filter: tab === 'notice' || tab === 'popular' ? tab : 'all',

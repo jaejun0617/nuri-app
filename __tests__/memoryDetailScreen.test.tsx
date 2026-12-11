@@ -139,6 +139,11 @@ jest.mock('../src/hooks/useSignedMemoryImage', () => ({
 jest.mock('../src/components/images/OptimizedImage', () => 'OptimizedImage');
 
 const mountedTrees: TestRenderer.ReactTestRenderer[] = [];
+let mockReadingScale = 1;
+jest.mock('../src/app/providers/ResponsiveTypographyProvider', () => ({
+  ...jest.requireActual('../src/app/providers/ResponsiveTypographyProvider'),
+  useResponsiveTypography: () => ({ widthBand: 0, readingScale: mockReadingScale }),
+}));
 async function render() {
   let tree!: TestRenderer.ReactTestRenderer;
   await TestRenderer.act(async () => {
@@ -170,6 +175,7 @@ describe('memory detail rendered contract', () => {
     jest.restoreAllMocks();
   });
   beforeEach(() => {
+    mockReadingScale = 1;
     jest.clearAllMocks();
     mockHealthParent = undefined;
     mockRoute.params = { petId: 'pet', memoryId: 'detail', entrySource: 'timeline' };
@@ -516,7 +522,8 @@ describe('memory detail rendered contract', () => {
     expect(mockNavigation.navigate).not.toHaveBeenCalled();
   });
 
-  it('shows a destructive delete entry and still requires final deletion confirmation', async () => {
+  it.each([1, 1.5])('keeps the redesigned sheet actions and fixed close available at %s reading size', async scale => {
+    mockReadingScale = scale;
     const tree = await render();
     TestRenderer.act(() =>
       tree.root
@@ -528,12 +535,26 @@ describe('memory detail rendered contract', () => {
       .findAllByType(Modal)
       .find(node => node.props.visible)!;
     const edit = menu.findAllByType(TouchableOpacity).find(node => node.props.accessibilityLabel === '기록 수정하기');
-    const remove = menu.findAllByType(CtaButton).find(node => node.props.accessibilityLabel === '기록 삭제하기');
+    const remove = menu.findAllByProps({ testID: 'memory-management-delete' })
+      .find(node => typeof node.props.onPress === 'function');
     expect(edit).toBeDefined();
     if (!remove) throw new Error('Delete management action missing');
-    expect(remove.props.role).toBe('destructiveEntry');
-    expect(menu.findAllByType(CtaButton).map(node => node.props.role)).toEqual(['destructiveEntry', 'neutral']);
-    TestRenderer.act(() => remove.props.onPress());
+    const contents = menu.findAllByType(ScrollView).find(node => node.props.testID === 'memory-management-scroll');
+    expect(StyleSheet.flatten(contents?.props.style)).toMatchObject({ flexShrink: 1 });
+    expect(edit?.findAllByProps({ testID: 'record-edit-chevron' }).length).toBeGreaterThan(0);
+    expect(remove.findAllByProps({ testID: 'record-delete-chevron' }).length).toBeGreaterThan(0);
+    expect(remove.findAllByProps({ name: 'trash-2' })).toHaveLength(0);
+    expect(edit?.findAllByProps({ name: 'edit' })).toHaveLength(0);
+    expect(contents?.findAllByProps({ testID: 'memory-management-close' })).toHaveLength(0);
+    const close = menu.findAllByType(CtaButton).find(node => node.props.testID === 'memory-management-close');
+    expect(close?.props.role).toBe('neutral');
+    TestRenderer.act(() => close?.props.onPress());
+    expect(text(tree)).toContain(mockRecord.title);
+    expect(mockNavigation.goBack).not.toHaveBeenCalled();
+    await TestRenderer.act(async () => tree.root.findAllByType(TouchableOpacity).find(node => node.props.testID === 'memory-detail-more')?.props.onPress());
+    const deleteAgain = tree.root.findAllByProps({ testID: 'memory-management-delete' })
+      .find(node => typeof node.props.onPress === 'function');
+    TestRenderer.act(() => deleteAgain?.props.onPress());
     expect(mockStore.removeOneLocal).not.toHaveBeenCalled();
     const confirmation = tree.root.findByType(TimelineDeleteDialog);
     expect(confirmation.props.visible).toBe(true);

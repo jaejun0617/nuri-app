@@ -6,6 +6,7 @@ import { ThemeProvider } from 'styled-components/native';
 import { createTheme } from '../src/app/theme/theme';
 import CommunityCommentsScreen from '../src/screens/Community/CommunityCommentsScreen';
 import CommunityDetailScreen from '../src/screens/Community/CommunityDetailScreen';
+import FollowingPosts from '../src/screens/Community/FollowingPosts';
 import CtaButton from '../src/app/ui/CtaButton';
 import { useCommunityStore } from '../src/store/communityStore';
 import type { CommunityComment, CommunityPost } from '../src/types/community';
@@ -17,13 +18,18 @@ const mockNavigation = {
   addListener: jest.fn(() => jest.fn()),
   canGoBack: () => true,
   getState: () => ({ routes: [] }),
+  isFocused: () => mockFocused,
+  push: jest.fn(),
 };
 const commentsRoute = {
   name: 'CommunityComments',
   key: 'keyboard-session',
   params: { postId: 'keyboard-post' },
 };
-let mockRoute = commentsRoute;
+let mockRoute: Omit<typeof commentsRoute, 'params'> & {
+  params: typeof commentsRoute.params & { feedOrigin?: { key: string; cursor: string | null } };
+} = commentsRoute;
+let mockFocused = true;
 const mockRequireLogin = (action: () => void) => action();
 const mockSubmit = jest.fn();
 const mockCurrentUser = { id: 'keyboard-user' };
@@ -32,9 +38,12 @@ jest.mock('@react-navigation/native', () => ({
   ...jest.requireActual('@react-navigation/native'),
   useNavigation: () => mockNavigation,
   usePreventRemove: jest.fn(),
-  useIsFocused: () => true,
+  useIsFocused: () => mockFocused,
   useRoute: () => mockRoute,
 }));
+jest.mock('../src/screens/Community/FollowingPosts', () => function FollowingPostsMock() {
+  return null;
+});
 jest.mock('../src/services/community/discussionRead', () => ({
   ...jest.requireActual('../src/services/community/discussionRead'),
   fetchDiscussionSummary: jest.fn(async () => ({
@@ -221,9 +230,40 @@ const send = (tree: TestRenderer.ReactTestRenderer) =>
 describe('Community bottom composer', () => {
   beforeEach(() => {
     mockRoute = commentsRoute;
+    mockFocused = true;
     mockSubmit.mockReset();
     mockNavigation.navigate.mockClear();
     prepareStore();
+  });
+
+  it('pushes the following post with its actual page cursor and restores the prior detail offset on Back', async () => {
+    mockRoute = {
+      ...commentsRoute,
+      name: 'CommunityDetail',
+      params: { ...commentsRoute.params, feedOrigin: { key: 'feed-1', cursor: null } },
+    };
+    const scrollToOffset = jest.spyOn(FlatList.prototype, 'scrollToOffset').mockImplementation(() => {});
+    const tree = await renderScreen('post');
+    const list = () => tree.root.findByType(FlatList);
+    const screen = () => <ThemeProvider theme={createTheme('light')}><CommunityDetailScreen /></ThemeProvider>;
+    try {
+      await TestRenderer.act(async () => list().props.onScroll({ nativeEvent: { contentOffset: { y: 684 } } }));
+      await TestRenderer.act(async () => tree.root.findByType(FollowingPosts).props.open('next', 'page-2'));
+      expect(mockNavigation.push).toHaveBeenCalledWith('CommunityDetail', {
+        postId: 'next', feedOrigin: { key: 'feed-1', cursor: 'page-2' },
+      });
+      mockFocused = false;
+      await TestRenderer.act(async () => tree.update(screen()));
+      expect(tree.root.findAllByType(FollowingPosts)).toHaveLength(0);
+      await TestRenderer.act(async () => list().props.onScroll({ nativeEvent: { contentOffset: { y: 340 } } }));
+      mockFocused = true;
+      await TestRenderer.act(async () => tree.update(screen()));
+      await TestRenderer.act(async () => list().props.onContentSizeChange());
+      expect(scrollToOffset).toHaveBeenLastCalledWith({ offset: 684, animated: false });
+    } finally {
+      await TestRenderer.act(async () => tree.unmount());
+      scrollToOffset.mockRestore();
+    }
   });
 
   it('opens the existing comments route exactly once with the selected target and reply focus', async () => {

@@ -8,7 +8,7 @@ import { useOwnerOperation } from '../../hooks/useOwnerOperation';
 import { LavenderScreenBackground } from '../../components/common/LavenderScreenBackground';
 import { MenuGlassSurface } from '../../components/common/MenuGlassSurface';
 import { TIMELINE_DESIGN as C } from '../../theme/timelineDesign';
-import CtaButton, { CtaIcon, CtaText } from '../../components/records/TimelineButton';
+import CtaButton, { CtaText } from '../../components/records/TimelineButton';
 import { getRecordCareLabel } from '../../services/records/metadata';
 // 파일: src/screens/Records/RecordDetailScreen.tsx
 // 역할:
@@ -1138,10 +1138,13 @@ export default function RecordDetailScreen() {
       <Modal visible={actionMenuVisible} transparent animationType="slide" onRequestClose={closeActionMenu}>
         <View style={[styles.sheetBackdrop,{backgroundColor:C.overlay,justifyContent:'flex-end',paddingHorizontal:0}]}>
           <Pressable style={styles.sheetDismiss} onPress={closeActionMenu}/>
-          <View accessibilityViewIsModal style={[styles.actionSheet,{maxWidth:600,paddingBottom:insets.bottom+20,borderBottomLeftRadius:0,borderBottomRightRadius:0}]}>
+          <View accessibilityViewIsModal testID="memory-management-sheet"
+            style={[styles.actionSheet, styles.sheetRedesign, { paddingBottom: insets.bottom + 12 }]}>
             <MenuGlassSurface radius={0} backed />
-            <View style={{alignSelf:'center',width:40,height:4,borderRadius:2,backgroundColor:'#CBC5DF',marginBottom:18}}/>
-            <AppText preset="unifiedTitle" style={{color:C.ink,marginBottom:12}}>이 기록 관리</AppText>
+            <View style={styles.sheetHandle}/>
+            <AppText accessibilityRole="header" preset="unifiedTitle" style={styles.sheetTitle}>이 기록 관리</AppText>
+            <ScrollView testID="memory-management-scroll" style={styles.sheetScrollable}
+              contentContainerStyle={styles.sheetContent} keyboardShouldPersistTaps="handled">
             {showRemembrance ? <View style={styles.sheetActionRow} testID="memory-remembrance-control">
               <Feather name="heart" size={24} color={C.primary}/>
               <AppText style={styles.sheetActionText}>추억으로 함께하기</AppText>
@@ -1154,19 +1157,28 @@ export default function RecordDetailScreen() {
                   onValueChange={changeRemembrance} trackColor={{ false: C.border, true: C.primary }}/>
               ) : <ActivityIndicator accessibilityLabel="추억 활동 확인 중" size="small"/>}
             </View> : null}
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel="기록 수정하기" style={styles.sheetActionRow} onPress={onPressEdit} disabled={deleting || savingRemembrance}><TimelineArtwork name="edit" size={24}/><AppText style={styles.sheetActionText}>기록 수정하기</AppText><Feather name="chevron-right" size={18} color={C.muted}/></TouchableOpacity>
-            <CtaButton
-              role="destructiveEntry"
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="기록 수정하기"
+              style={[styles.sheetActionRow, styles.sheetEditEntry]} onPress={onPressEdit} disabled={deleting || savingRemembrance}>
+              <AppText style={styles.sheetActionText}>기록 수정하기</AppText>
+              <View style={styles.sheetChevron} testID="record-edit-chevron">
+                <NuriSemanticIcon family="feather" name="chevron-right" size={18} color={C.muted} preserveOriginal />
+              </View>
+            </TouchableOpacity>
+            <Pressable
+              accessibilityRole="button"
+              testID="memory-management-delete"
               accessibilityLabel="기록 삭제하기"
-              style={styles.sheetActionRow}
+              style={({ pressed }) => [styles.sheetActionRow, styles.sheetDangerEntry, pressed && styles.sheetDangerPressed]}
               onPress={onPressDelete}
               disabled={deleting || savingRemembrance}
             >
-              <CtaIcon name="trash-2" size={24} />
-              <CtaText style={styles.sheetActionDeleteText}>기록 삭제하기</CtaText>
-              <CtaIcon name="chevron-right" size={18} />
-            </CtaButton>
-            <CtaButton role="neutral" style={{marginTop:16}} onPress={closeActionMenu}><CtaText>닫기</CtaText></CtaButton>
+              <AppText style={[styles.sheetActionText, styles.sheetDangerText]}>기록 삭제하기</AppText>
+              <View style={styles.sheetChevron} testID="record-delete-chevron">
+                <NuriSemanticIcon family="feather" name="chevron-right" size={18} color={styles.sheetDangerText.color} preserveOriginal />
+              </View>
+            </Pressable>
+            </ScrollView>
+            <CtaButton role="neutral" testID="memory-management-close" style={styles.sheetClose} onPress={closeActionMenu}><CtaText>닫기</CtaText></CtaButton>
           </View>
         </View>
       </Modal>
