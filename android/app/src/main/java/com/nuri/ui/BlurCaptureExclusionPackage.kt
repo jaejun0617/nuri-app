@@ -33,5 +33,5 @@ class BlurCaptureExclusionPackage : ReactPackage {
   override fun createNativeModules(context: ReactApplicationContext): List<NativeModule> = emptyList()
 
   override fun createViewManagers(context: ReactApplicationContext): List<ViewManager<*, *>> =
-    listOf(BlurCaptureExclusionManager())
+    listOf(BlurCaptureExclusionManager(), MemoryReaderManager())
 }

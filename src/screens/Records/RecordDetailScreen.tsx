@@ -1,4 +1,6 @@
 import { AppHeaderLayout } from '../../components/navigation/AppHeaderLayout';
+import { MemoryReader, readerSwipeSubtitle } from '../../components/records/MemoryReader';
+import { neighbors, useReadingTrail } from '../../services/records/readingTrail';
 import { APP_HEADER } from '../../components/navigation/headerAppearance';
 import TimelineArtwork from '../../components/records/TimelineArtwork';
 import { useNotificationDestinationRead } from '../../hooks/useNotificationDestinationRead';
@@ -30,6 +32,7 @@ import {
   type LayoutChangeEvent,
   Modal,
   Pressable,
+  Platform,
   ScrollView,
   Switch,
   type NativeScrollEvent,
@@ -590,19 +593,21 @@ const FeedPostCard = memo(function FeedPostCardView({
 
 function DetailHeader({
   topInset,
+  subtitle,
   healthDetail,
   accent,
   onBack,
   onMore,
 }: {
   topInset: number;
+  subtitle: string;
   healthDetail: boolean;
   accent: string;
   onBack: () => void;
   onMore?: () => void;
 }) {
   return (
-    <AppHeaderLayout subtitle="아이와 함께 남긴 순간을 돌아봐요"
+    <AppHeaderLayout subtitle={subtitle}
       style={[styles.headerLink, { paddingTop: Math.max(topInset + 4, 12) }]}
     >
       <View style={styles.headerSideSlot}>
@@ -659,6 +664,38 @@ export default function RecordDetailScreen() {
   const refresh = useRecordStore(s => s.refresh);
   const upsertOneLocal = useRecordStore(s => s.upsertOneLocal);
   const pets = usePetStore(s => s.pets);
+
+  const trail = useReadingTrail(s => s.current);
+  const browsing = !!trail && !!route.params?.readingTrail && trail.key === route.params.readingTrail &&
+    trail.pet === petId && trail.owner === titleOwnerId && trail.ids.includes(memoryId ?? '');
+  const adjacent = neighbors(browsing && trail ? trail.ids : [], memoryId);
+  const canBrowse = Platform.OS === 'android' && browsing && !!(adjacent.next || adjacent.previous);
+  const [zoomed, setZoomed] = useState(false);
+  const movedFrom = useRef<string | null>(null);
+  useEffect(() => { movedFrom.current = null; setZoomed(false); }, [memoryId]);
+  const arrival = useRef<{id: string; direction: 'previous' | 'next'} | null>(null);
+  const move = async (direction: 'previous' | 'next') => {
+    const id = adjacent[direction];
+    if (!canBrowse || !id || zoomed || movedFrom.current === memoryId || !navigation.isFocused()) return;
+    movedFrom.current = memoryId;
+    const current = captureCurrent();
+    try {
+      let target = useRecordStore.getState().selectRecordById(id);
+      if (!target) {
+        target = await fetchMemoryById(id);
+        if (!current() || !navigation.isFocused() || target.petId !== petId || target.id !== id) return;
+        upsertOneLocal(target.petId, target);
+      }
+      if (!current() || !navigation.isFocused() || target.petId !== petId ||
+        useReadingTrail.getState().current?.key !== trail?.key) return;
+      arrival.current = {id, direction};
+      navigation.setParams({ memoryId: id });
+    } catch {
+      if (current() && navigation.isFocused()) Alert.alert('글을 열지 못했어요', '현재 글에서 다시 시도해 주세요.');
+    } finally {
+      if (arrival.current?.id !== id && movedFrom.current === memoryId) movedFrom.current = null;
+    }
+  };
 
   const resolvedPetId = record?.petId?.trim() || petId;
   const captureCurrent = useOwnerOperation(`${titleOwnerId ?? 'guest'}:${resolvedPetId ?? 'none'}:${memoryId ?? 'none'}`);
@@ -975,6 +1012,7 @@ export default function RecordDetailScreen() {
   const detailHeader = (
     <DetailHeader
       topInset={insets.top}
+      subtitle={record && canBrowse ? readerSwipeSubtitle : '아이와 함께 남긴 순간을 돌아봐요'}
       healthDetail={isHealthDetail}
       accent={seasonColors.selectedCategory}
       onBack={onPressBack}
@@ -1054,6 +1092,13 @@ export default function RecordDetailScreen() {
       <LavenderScreenBackground />
       {detailHeader}
 
+      <View style={styles.scroll}>
+      <MemoryReader key={record.id} style={styles.scroll} browse={canBrowse}
+        arrival={arrival.current?.id === record.id ? arrival.current.direction : undefined}
+        onReaderAction={({nativeEvent}) => {
+          if (nativeEvent.action === 'zoomed' || nativeEvent.action === 'normal') setZoomed(nativeEvent.action === 'zoomed');
+          else move(nativeEvent.action);
+        }}>
       <ScrollView
         testID="memory-detail-scroll"
         style={styles.scroll}
@@ -1087,6 +1132,8 @@ export default function RecordDetailScreen() {
           </CtaButton>
         )}
       </ScrollView>
+      </MemoryReader>
+      </View>
 
       <Modal visible={actionMenuVisible} transparent animationType="slide" onRequestClose={closeActionMenu}>
         <View style={[styles.sheetBackdrop,{backgroundColor:C.overlay,justifyContent:'flex-end',paddingHorizontal:0}]}>

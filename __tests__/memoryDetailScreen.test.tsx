@@ -2,6 +2,7 @@ import React from 'react';
 import TestRenderer from 'react-test-renderer';
 import {
   Modal,
+  Platform,
   Text,
   TouchableOpacity,
   StyleSheet,
@@ -19,6 +20,8 @@ import TimelineDeleteDialog from '../src/components/records/TimelineDeleteDialog
 import OptimizedImage from '../src/components/images/OptimizedImage';
 import { styles } from '../src/screens/Records/RecordDetailScreen.styles';
 import RecordDetailScreen from '../src/screens/Records/RecordDetailScreen';
+import { MemoryReader } from '../src/components/records/MemoryReader';
+import { neighbors, useReadingTrail } from '../src/services/records/readingTrail';
 import type { MemoryRecord } from '../src/services/supabase/memories';
 import { LAVENDER_CTA } from '../src/app/theme/tokens/productAccent';
 import { TIMELINE_TYPE as T } from '../src/theme/timelineDesign';
@@ -53,6 +56,8 @@ let mockHealthParent: {
 jest.mock('../src/hooks/useWalkProduct', () => ({ useWalkScope: () => mockWalkScope, useWalkSources: () => ({ data: mockWalkSource ? [mockWalkSource] : [] }) }));
 jest.mock('../src/services/walk/server/supabaseWalkRecordRepository', () => ({ walkRecordRepository: { get: jest.fn() } }));
 const mockNavigation = {
+  isFocused: () => true,
+  setParams: jest.fn(),
   navigate: jest.fn(),
   goBack: jest.fn(),
   canGoBack: () => true,
@@ -77,7 +82,7 @@ jest.mock('../src/store/authStore', () => ({
 const mockFetchPage = jest.fn();
 let mockSeason: SeasonKey = 'autumn';
 const mockStore = {
-  selectRecordById: () => mockRecord,
+  selectRecordById: (id: string) => id === 'second' ? { ...mockRecord, id } : mockRecord,
   removeOneLocal: jest.fn(),
   refresh: jest.fn(),
   upsertOneLocal: jest.fn(),
@@ -107,8 +112,8 @@ jest.mock('../src/app/providers/SeasonPreferenceProvider', () => ({
   useEffectiveSeason: () => mockSeason,
 }));
 jest.mock('../src/store/recordStore', () => ({
-  useRecordStore: (selector: (state: typeof mockStore) => unknown) =>
-    selector(mockStore),
+  useRecordStore: Object.assign((selector: (state: typeof mockStore) => unknown) =>
+    selector(mockStore), { getState: () => mockStore }),
 }));
 jest.mock('../src/store/petStore', () => ({
   usePetStore: (selector: (state: typeof mockPets) => unknown) =>
@@ -161,6 +166,8 @@ describe('memory detail rendered contract', () => {
       mountedTrees.splice(0).forEach(tree => tree.unmount());
     });
     appQueryClient.clear();
+    useReadingTrail.setState({ current: null });
+    jest.restoreAllMocks();
   });
   beforeEach(() => {
     jest.clearAllMocks();
@@ -178,6 +185,61 @@ describe('memory detail rendered contract', () => {
     mockWalkSource = undefined;
     mockWalkScope = { ownerId: 'owner', petId: 'pet', generation: 'first', current: () => true };
   });
+  it.each([
+    ['pair', 'owner', 'pet', ['detail', 'second'], true],
+    ['single', 'owner', 'pet', ['detail'], false],
+    ['stale route', 'owner', 'pet', ['second', 'third'], false],
+    ['different owner', 'another', 'pet', ['detail', 'second'], false],
+    ['different pet', 'owner', 'another', ['detail', 'second'], false],
+  ] as const)('offers swipe only for a matching readable Android trail: %s', async (_name, owner, pet, ids, enabled) => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    mockRoute.params.readingTrail = 'visit';
+    useReadingTrail.setState({ current: { key: 'visit', owner, pet, ids } });
+    const tree = await render();
+    const reader = tree.root.findByType(MemoryReader);
+    expect(reader.props.browse).toBe(enabled);
+    expect(text(tree).includes('본문을 좌우로 밀어 더 많은 추억을 만나보세요.')).toBe(enabled);
+    expect(tree.root.findAll(node => ['이전 글', '다음 글'].includes(node.props.accessibilityLabel))).toHaveLength(0);
+    expect(text(tree)).not.toContain('추억 넘겨보기');
+    await TestRenderer.act(async () => reader.props.onReaderAction({ nativeEvent: { action: 'next' } }));
+    if (enabled) expect(mockNavigation.setParams).toHaveBeenCalledWith({ memoryId: 'second' });
+    else expect(mockNavigation.setParams).not.toHaveBeenCalled();
+  });
+
+  it('wraps within the frozen list in both directions, including across months', () => {
+    const ids = ['latest', 'middle', 'last'];
+    expect(ids.map(id => neighbors(ids, id).next)).toEqual(['middle', 'last', 'latest']);
+    expect(ids.map(id => neighbors(ids, id).previous)).toEqual(['last', 'latest', 'middle']);
+  });
+
+  it('keeps zoom gesture-only and blocks article swipes until pinch restores the normal size', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    mockRoute.params.readingTrail = 'visit';
+    useReadingTrail.setState({ current: { key: 'visit', owner: 'owner', pet: 'pet', ids: ['detail', 'second'] } });
+    const tree = await render();
+    const nativeAction = async (action: 'zoomed' | 'normal' | 'next') => {
+      await TestRenderer.act(async () => {
+        tree.root.findByType(MemoryReader).props.onReaderAction({ nativeEvent: { action } });
+      });
+    };
+    await nativeAction('zoomed');
+    await nativeAction('next');
+    expect(mockNavigation.setParams).not.toHaveBeenCalled();
+    expect(text(tree)).not.toContain('원래 크기');
+    const more = tree.root.findAllByType(TouchableOpacity).find(node => node.props.testID === 'memory-detail-more');
+    if (!more) throw new Error('missing record menu');
+    await TestRenderer.act(async () => more.props.onPress());
+    for (const name of ['확대', '축소', '원래 크기']) expect(text(tree)).not.toContain(name);
+    const close = tree.root.findAllByType(CtaButton).find(node =>
+      node.findAllByType(Text).some(label => label.props.children === '닫기'),
+    );
+    if (!close) throw new Error('missing record menu dismissal');
+    await TestRenderer.act(async () => close.props.onPress());
+    await nativeAction('normal');
+    await nativeAction('next');
+    expect(mockNavigation.setParams).toHaveBeenCalledWith({ memoryId: 'second' });
+  });
+
   it.each([null, undefined, ''])('hides remembrance for a together pet without querying or changing participation: %s', async deathDate => {
     mockPets.pets = [
       { id: 'pet', name: '함께하는 아이', avatarUrl: null, deathDate },
@@ -396,6 +458,9 @@ describe('memory detail rendered contract', () => {
     spy.mockRestore();
   });
   it('keeps all three photo pages, counter and dots without showing the no-photo state', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    mockRoute.params.readingTrail = 'photos';
+    useReadingTrail.setState({ current: { key: 'photos', owner: 'owner', pet: 'pet', ids: ['detail', 'second'] } });
     mockRecord.imagePaths = [
       'qa/photo-1.jpg',
       'qa/photo-2.jpg',
@@ -417,6 +482,11 @@ describe('memory detail rendered contract', () => {
       }),
     );
     expect(text(tree)).toMatch(/3\s*\/\s*3/);
+    expect(mockNavigation.setParams).not.toHaveBeenCalled();
+    await TestRenderer.act(async () => tree.root.findByType(MemoryReader).props.onReaderAction({
+      nativeEvent: { action: 'next' },
+    }));
+    expect(mockNavigation.setParams).toHaveBeenCalledWith({ memoryId: 'second' });
     TestRenderer.act(() => tree.unmount());
   });
   it.each(['autumn', 'winter', 'spring', 'summer'] as SeasonKey[])(

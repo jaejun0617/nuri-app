@@ -45,6 +45,7 @@ export type TimelineStackParamList = {
   TimelineEntryGate: HomeTotalSummaryEntryRequest;
   RecordGallery: { petId: string; entrySource: 'home' | 'timeline' };
   RecordDetail: {
+    readingTrail?: string;
     notificationOpen?: NotificationOpenReceipt;
     petId: string;
     memoryId: string;

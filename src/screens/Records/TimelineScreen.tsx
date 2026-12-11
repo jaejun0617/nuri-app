@@ -83,6 +83,7 @@ import {
 } from '../../services/supabase/memories';
 import {
   buildTimelineView,
+  compareTimelineRecords,
   buildTimelineCategoryCounts,
   buildTimelineMonthCategoryCounts,
   createEmptyTimelineCategoryCounts,
@@ -109,6 +110,7 @@ import { usePetStore } from '../../store/petStore';
 import { resolveTimelinePetId } from '../../services/timeline/petContext';
 import { useRecordStore } from '../../store/recordStore';
 import { useAuthStore } from '../../store/authStore';
+import { newTrailKey, useReadingTrail } from '../../services/records/readingTrail';
 import { openMoreDrawer } from '../../store/uiStore';
 import { addDaysToYmd, formatYmdToDots, getKstYmd } from '../../utils/date';
 import { getTimelineEmptyCopy } from '../../services/timeline/emptyState';
@@ -496,6 +498,7 @@ export default function TimelineScreen({ isolated }: { isolated?: ScopedTimeline
   const [timelineCategoryCountsReady, setTimelineCategoryCountsReady] =
     useState(false);
   const [summaryRecords, setSummaryRecords] = useState<{
+    ownerId: string | null;
     petId: string;
     records: MemoryRecord[];
   } | null>(null);
@@ -628,7 +631,7 @@ export default function TimelineScreen({ isolated }: { isolated?: ScopedTimeline
         .then(records => {
           if (cancelled) return;
           setTimelineCategoryCounts(buildTimelineCategoryCounts(records));
-          setSummaryRecords({ petId, records });
+          setSummaryRecords({ ownerId, petId, records });
           setTimelineCategoryCountsReady(true);
         })
         .catch(() => {
@@ -642,7 +645,7 @@ export default function TimelineScreen({ isolated }: { isolated?: ScopedTimeline
       cancelled = true;
       task.cancel();
     };
-  }, [isLoggedIn, notificationScoped, petId, timelineEntityVersion]);
+  }, [isLoggedIn, notificationScoped, ownerId, petId, timelineEntityVersion]);
 
   const totalSummary = useMemo(
     () => notificationScoped ? hasMore ? null : {
@@ -925,17 +928,43 @@ export default function TimelineScreen({ isolated }: { isolated?: ScopedTimeline
     });
   }, [isolated, mainCategory, navigation, otherSubCategory, petId]);
 
+  // Freeze one ring for this visit: a background summary or a new page must
+  // not move either endpoint while the user is reading.
+  const activeTrailKey = useRef<string | null>(null);
+  useEffect(() => () => {
+    if (useReadingTrail.getState().current?.key === activeTrailKey.current) {
+      useReadingTrail.setState({ current: null });
+    }
+  }, [ownerId, petId]);
+
   const onPressItem = useCallback(
     (item: MemoryRecord) => {
       if (isolated || !pets.some(pet => pet.id === item.petId)) return;
+      let key: string | undefined;
+      if (!notificationScoped && ownerId && petId === item.petId) {
+        const summary = summaryRecords?.ownerId === ownerId && summaryRecords.petId === petId
+          ? summaryRecords.records : null;
+        const items = summary?.some(row => row.id === item.id) ? summary : timelineView.baseItems;
+        const { filteredItems } = buildTimelineView({
+          items: items.filter(row => row.petId === petId),
+          filters: { ymFilter: null, mainCategory, otherSubCategory, query: '', sortMode },
+        });
+        const ids = filteredItems.sort((a, b) => sortMode === 'recent'
+          ? compareTimelineRecords(a, b) : compareTimelineRecords(b, a)).map(row => row.id);
+        key = newTrailKey();
+        activeTrailKey.current = key;
+        useReadingTrail.setState({ current: { key, owner: ownerId, pet: petId, ids } });
+      }
       navigation.navigate('RecordDetail', {
         petId: item.petId,
         memoryId: item.id,
+        ...(key ? { readingTrail: key } : {}),
         // The immediate list owns the return path, not its earlier Home entry.
         entrySource: 'timeline',
       });
     },
-    [isolated, navigation, pets],
+    [isolated, navigation, pets, notificationScoped, ownerId, petId, summaryRecords,
+      timelineView.baseItems, mainCategory, otherSubCategory, sortMode],
   );
 
   const onRefresh = useCallback(() => {
