@@ -1,12 +1,11 @@
 import React, { memo, useCallback, useMemo } from 'react';
 import { Pressable, View } from 'react-native';
-import Feather from '../../../components/icons/NuriFeatherIcon';
-import FastImage from 'react-native-fast-image';
 import { useTheme } from 'styled-components/native';
 
 import AppText from '../../../app/ui/AppText';
 import { PRODUCT_CTA } from '../../../app/theme/tokens/productAccent';
 import { useCommunityStore } from '../../../store/communityStore';
+import type { SubmissionDiscussionRow } from '../../../services/community/submissionDiscussion';
 import { formatRelativeTimeFromNow } from '../../../utils/date';
 import {
   getCommunityReplyTargetMention,
@@ -17,6 +16,7 @@ import {
   styles,
 } from '../CommunityDetailScreen.styles';
 import CommentActionRow from './CommentActionRow';
+import CommunityDiscussionAvatar, { SubmissionDiscussionAvatar } from './CommunityDiscussionAvatar';
 
 const EMPTY_REPLY = null;
 
@@ -26,11 +26,12 @@ type Props = {
   postAuthorId: string;
   authorAccentColor: string;
   highlighted: boolean;
-  onTargetReady: (target: React.ComponentRef<typeof View> | null) => void;
-  onPressComment: (commentId: string) => void;
-  onToggleLike: (commentId: string) => void;
-  onPressDelete: (commentId: string) => void;
-  onPressReport: (commentId: string) => void;
+  protectedReply?: SubmissionDiscussionRow;
+  onTargetReady?: (target: React.ComponentRef<typeof View> | null) => void;
+  onPressComment?: (commentId: string) => void;
+  onToggleLike?: (commentId: string) => void;
+  onPressDelete?: (commentId: string) => void;
+  onPressReport?: (commentId: string) => void;
 };
 
 function ReplyCommentItemBase({
@@ -39,6 +40,7 @@ function ReplyCommentItemBase({
   postAuthorId,
   authorAccentColor,
   highlighted,
+  protectedReply,
   onTargetReady,
   onPressComment,
   onToggleLike,
@@ -46,20 +48,22 @@ function ReplyCommentItemBase({
   onPressReport,
 }: Props) {
   const theme = useTheme();
-  const reply = useCommunityStore(
-    s => s.commentEntitiesById[replyId] ?? EMPTY_REPLY,
+  const legacy = useCommunityStore(
+    s => protectedReply ? EMPTY_REPLY : s.commentEntitiesById[replyId] ?? EMPTY_REPLY,
   );
+  const reply = protectedReply ?? legacy;
 
   const createdAtLabel = useMemo(
     () => (reply ? formatRelativeTimeFromNow(reply.createdAt) : ''),
     [reply],
   );
   const handlePressComment = useCallback(() => {
-    onPressComment(replyId);
+    onPressComment?.(replyId);
   }, [onPressComment, replyId]);
 
   if (!reply) return null;
-  const isPostAuthor = isCommentByPostAuthor(reply.authorId, postAuthorId);
+  const isPostAuthor = protectedReply ? protectedReply.isPostAuthor :
+    legacy !== null && isCommentByPostAuthor(legacy.authorId, postAuthorId);
 
   return (
     <React.Fragment>
@@ -69,50 +73,32 @@ function ReplyCommentItemBase({
         style={[styles.replyRow, { backgroundColor: 'transparent' }]}
       >
         <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`답글 ${reply.authorNickname}에 답글 남기기`}
+          accessibilityRole={legacy ? 'button' : undefined}
+          accessibilityLabel={legacy ? `답글 ${reply.authorNickname}에 답글 남기기` : undefined}
           hitSlop={8}
           style={({ pressed }) => [
             styles.replyMarkerTapTarget,
+            protectedReply ? styles.submissionAvatarTapTarget : null,
             pressed ? styles.commentTapPressed : null,
           ]}
-          onPress={handlePressComment}
+          onPress={legacy ? handlePressComment : undefined}
         >
-          {reply.authorAvatarUrl ? (
-            <FastImage
-              source={{
-                uri: reply.authorAvatarUrl,
-                priority: FastImage.priority.normal,
-              }}
-              style={[styles.replyAvatar, { borderColor: theme.colors.border }]}
-              resizeMode={FastImage.resizeMode.cover}
-            />
-          ) : (
-            <View
-              style={[
-                styles.replyAvatarFallback,
-                {
-                  backgroundColor: theme.colors.surface,
-                  borderColor: theme.colors.border,
-                },
-              ]}
-            >
-              <Feather name="user" size={10} color={theme.colors.textMuted} />
-            </View>
-          )}
+          {protectedReply && currentUserId ? <SubmissionDiscussionAvatar owner={currentUserId}
+            photo={protectedReply.avatar} marker="reply" />
+            : <CommunityDiscussionAvatar uri={legacy?.authorAvatarUrl ?? null} />}
         </Pressable>
         <View style={styles.replyContentWrap}>
           <Pressable
-            accessibilityRole="button"
+            accessibilityRole={legacy ? 'button' : undefined}
             accessibilityState={{ selected: highlighted }}
-            accessibilityLabel={`답글 ${reply.authorNickname} 내용에 직접 답글 남기기`}
+            accessibilityLabel={legacy ? `답글 ${reply.authorNickname} 내용에 직접 답글 남기기` : undefined}
             style={({ pressed }) => [
               styles.replyTapContent,
               pressed ? styles.commentTapPressed : null,
             ]}
-            onPress={handlePressComment}
+            onPress={legacy ? handlePressComment : undefined}
           >
-            <View style={styles.replyMetaRow}>
+            <View style={[styles.replyMetaRow, protectedReply && styles.submissionAuthorMeta]}>
               <AppText
                 preset="caption"
                 style={[
@@ -183,18 +169,18 @@ function ReplyCommentItemBase({
               </AppText>
             </View>
           </Pressable>
-          <CommentActionRow
-            commentId={reply.id}
-            authorId={reply.authorId}
+          {legacy && onPressComment && onToggleLike && onPressDelete && onPressReport ? <CommentActionRow
+            commentId={legacy.id}
+            authorId={legacy.authorId}
             currentUserId={currentUserId}
-            isLikedByMe={reply.isLikedByMe}
-            likeCount={reply.likeCount}
+            isLikedByMe={legacy.isLikedByMe}
+            likeCount={legacy.likeCount}
             onPressReply={onPressComment}
             onToggleLike={onToggleLike}
             onPressDelete={onPressDelete}
             onPressReport={onPressReport}
             rowStyle={styles.replyActionRow}
-          />
+          /> : null}
         </View>
       </View>
     </React.Fragment>

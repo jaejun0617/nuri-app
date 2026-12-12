@@ -10,6 +10,7 @@ import { useTheme } from 'styled-components/native';
 import AppText from '../../../app/ui/AppText';
 import type { CommunityPostCategory } from '../../../types/community';
 import { styles } from './CommunityPostEditorForm.styles';
+import CommunityPhotoAttachmentIcon from './CommunityPhotoAttachmentIcon';
 import { COMMUNITY_CATEGORY_OPTIONS } from '../communityPostEditor.shared';
 
 type AccentPalette = {
@@ -211,6 +212,8 @@ function CommunityPostEditorFormBase({
             return (
               <TouchableOpacity
                 key={`empty-${index}`}
+                accessibilityRole="button"
+                accessibilityLabel="사진 첨부"
                 activeOpacity={0.9}
                 style={[
                   styles.imagePickerSlot,
@@ -221,7 +224,7 @@ function CommunityPostEditorFormBase({
                 ]}
                 onPress={onPickImage}
               >
-                <Feather name="plus" size={20} color={accentPalette.primary} />
+                <CommunityPhotoAttachmentIcon />
               </TouchableOpacity>
             );
           })}

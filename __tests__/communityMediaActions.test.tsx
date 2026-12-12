@@ -173,14 +173,14 @@ test.each([false, true])(
   },
 );
 test.each(['light', 'dark'] as const)(
-  'neutral %s preview keeps explicit replies, small reply avatar and full-width bubbles',
+  'neutral %s preview keeps explicit replies, equal avatars and full-width bubbles',
   async mode => {
     const root: CommunityComment = {
       id: 'root',
       postId: 'post',
       authorId: 'qa',
       authorNickname: 'QA',
-      authorAvatarUrl: null,
+      authorAvatarUrl: 'https://example.test/root-avatar',
       parentCommentId: null,
       replyToCommentId: null,
       replyTargetUserId: null,
@@ -256,12 +256,17 @@ test.each(['light', 'dark'] as const)(
         paddingHorizontal: 10,
         paddingVertical: 6,
       });
-    const avatar = tree.root.findByType(FastImage);
-    expect(avatar.props.source.uri).toBe('https://example.test/reply-avatar');
-    expect(StyleSheet.flatten(avatar.props.style)).toMatchObject({
-      width: 20,
-      height: 20,
-    });
+    const avatars = tree.root.findAllByType(FastImage);
+    expect(avatars.map(avatar => avatar.props.source.uri)).toEqual([
+      'https://example.test/root-avatar',
+      'https://example.test/reply-avatar',
+    ]);
+    for (const avatar of avatars) {
+      expect(StyleSheet.flatten(avatar.props.style)).toMatchObject({
+        width: 32,
+        height: 32,
+      });
+    }
     const replyActions = tree.root
       .findAllByType(TouchableOpacity)
       .filter(node => node.props.accessibilityLabel === '답글쓰기');

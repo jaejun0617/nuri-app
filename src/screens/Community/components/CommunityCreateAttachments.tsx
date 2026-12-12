@@ -7,6 +7,8 @@ import Feather from '../../../components/icons/NuriFeatherIcon';
 import { COMMUNITY_CREATE_PHOTO_LIMIT } from '../communityPostEditor.shared';
 import type CommunityPostEditorForm from './CommunityPostEditorForm';
 import { createFormStyles as styles } from './CommunityCreateForm.styles';
+import CommunityPhotoAttachmentIcon from './CommunityPhotoAttachmentIcon';
+import CommunityPollIcon from './CommunityPollIcon';
 
 type Props = Pick<
   React.ComponentProps<typeof CommunityPostEditorForm>,
@@ -15,7 +17,7 @@ type Props = Pick<
   | 'onPickImage'
   | 'onRemoveImage'
   | 'onImageError'
->;
+> & { onPressPoll?: () => void; pollAdded?: boolean };
 
 // Five thumbnails fit at 360dp; narrower layouts wrap without shrinking touches.
 export function getCreateThumbnailSize(availableWidth: number): number {
@@ -28,6 +30,8 @@ function CommunityCreateAttachments({
   onPickImage,
   onRemoveImage,
   onImageError,
+  onPressPoll,
+  pollAdded = false,
 }: Props) {
   const theme = useTheme();
   const [width, setWidth] = useState(0);
@@ -41,7 +45,7 @@ function CommunityCreateAttachments({
         styles.attachmentToolbar,
         {
           borderTopColor: theme.colors.border,
-          backgroundColor: theme.colors.background,
+          backgroundColor: onPressPoll ? 'transparent' : theme.colors.background,
         },
       ]}
     >
@@ -88,13 +92,7 @@ function CommunityCreateAttachments({
         style={[styles.photoAction, submitLoading ? styles.disabled : null]}
         onPress={onPickImage}
       >
-        <Feather
-          name="image"
-          size={22}
-          color={theme.colors.textSecondary}
-          accessible={false}
-          accessibilityElementsHidden
-        />
+        <CommunityPhotoAttachmentIcon />
         <AppText
           preset="caption"
           style={[styles.photoCount, { color: theme.colors.textMuted }]}
@@ -102,6 +100,17 @@ function CommunityCreateAttachments({
           {images.length}/{COMMUNITY_CREATE_PHOTO_LIMIT}
         </AppText>
       </TouchableOpacity>
+      {onPressPoll && (
+        <TouchableOpacity testID="community-create-poll" accessibilityRole="button"
+          accessibilityLabel="투표" accessibilityState={{ disabled: submitLoading, expanded: pollAdded }}
+          disabled={submitLoading} onPress={onPressPoll}
+          style={[styles.photoAction, submitLoading ? styles.disabled : null]}>
+          <CommunityPollIcon />
+          <AppText preset="caption" style={[styles.photoCount, { color: theme.colors.textMuted }]}>
+            투표
+          </AppText>
+        </TouchableOpacity>
+      )}
     </View>
   );
 }

@@ -1,12 +1,12 @@
 import React, { memo, useCallback, useMemo } from 'react';
 import { Pressable, TouchableOpacity, View } from 'react-native';
 import Feather from '../../../components/icons/NuriFeatherIcon';
-import FastImage from 'react-native-fast-image';
 import { useTheme } from 'styled-components/native';
 
 import AppText from '../../../app/ui/AppText';
 import { PRODUCT_CTA } from '../../../app/theme/tokens/productAccent';
 import { useCommunityStore } from '../../../store/communityStore';
+import type { SubmissionDiscussionRow } from '../../../services/community/submissionDiscussion';
 import { formatRelativeTimeFromNow } from '../../../utils/date';
 import {
   getCommunityReplyTargetMention,
@@ -20,6 +20,7 @@ import {
   styles,
 } from '../CommunityDetailScreen.styles';
 import CommentActionRow from './CommentActionRow';
+import CommunityDiscussionAvatar, { SubmissionDiscussionAvatar } from './CommunityDiscussionAvatar';
 import ReplyPageControls from './ReplyPageControls';
 import type { DiscussionSession } from '../discussionSession';
 import ReplyCommentItem from './ReplyCommentItem';
@@ -39,11 +40,12 @@ type Props = {
   authorAccentColor: string;
   bestBadgeColor: string;
   highlightedCommentId: string | null;
-  onTargetReady: (target: React.ComponentRef<typeof View> | null) => void;
-  onPressComment: (commentId: string) => void;
-  onToggleLike: (commentId: string) => void;
-  onPressDelete: (commentId: string) => void;
-  onPressReport: (commentId: string) => void;
+  protectedThread?: { root: SubmissionDiscussionRow; replies: readonly SubmissionDiscussionRow[] };
+  onTargetReady?: (target: React.ComponentRef<typeof View> | null) => void;
+  onPressComment?: (commentId: string) => void;
+  onToggleLike?: (commentId: string) => void;
+  onPressDelete?: (commentId: string) => void;
+  onPressReport?: (commentId: string) => void;
   onToggleReplies: (commentId: string) => void;
 };
 
@@ -67,6 +69,7 @@ function CommentThreadItemBase({
   authorAccentColor,
   bestBadgeColor,
   highlightedCommentId,
+  protectedThread,
   onTargetReady,
   onPressComment,
   onToggleLike,
@@ -75,25 +78,18 @@ function CommentThreadItemBase({
   onToggleReplies,
 }: Props) {
   const theme = useTheme();
-  const comment = useCommunityStore(
-    s => s.commentEntitiesById[commentId] ?? EMPTY_COMMENT,
+  const legacy = useCommunityStore(
+    s => protectedThread ? EMPTY_COMMENT : s.commentEntitiesById[commentId] ?? EMPTY_COMMENT,
   );
   const replyIds = useCommunityStore(
-    s => s.replyCommentIdsByParentId[commentId] ?? EMPTY_REPLY_IDS,
+    s => protectedThread ? EMPTY_REPLY_IDS : s.replyCommentIdsByParentId[commentId] ?? EMPTY_REPLY_IDS,
   );
+  const comment = protectedThread?.root ?? legacy;
 
   const createdAtLabel = useMemo(
     () => (comment ? formatRelativeTimeFromNow(comment.createdAt) : ''),
     [comment],
   );
-  const avatarSource = useMemo(() => {
-    if (!comment?.authorAvatarUrl) return null;
-    return {
-      uri: comment.authorAvatarUrl,
-      priority: FastImage.priority.normal,
-    };
-  }, [comment?.authorAvatarUrl]);
-
   const visibleReplyIds = useMemo(
     () =>
       getVisibleReplies(preview ? previewReplyIds : replyIds, repliesExpanded),
@@ -103,11 +99,12 @@ function CommentThreadItemBase({
     onToggleReplies(commentId);
   }, [commentId, onToggleReplies]);
   const handlePressComment = useCallback(() => {
-    onPressComment(commentId);
+    onPressComment?.(commentId);
   }, [commentId, onPressComment]);
 
   if (!comment) return null;
-  const isPostAuthor = isCommentByPostAuthor(comment.authorId, postAuthorId);
+  const isPostAuthor = protectedThread ? protectedThread.root.isPostAuthor :
+    legacy !== null && isCommentByPostAuthor(legacy.authorId, postAuthorId);
   const isHighlighted = highlightedCommentId === comment.id;
 
   return (
@@ -126,51 +123,32 @@ function CommentThreadItemBase({
       >
         <View style={styles.commentRow}>
           <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`댓글 ${comment.authorNickname}에 답글 남기기`}
+            accessibilityRole={legacy ? 'button' : undefined}
+            accessibilityLabel={legacy ? `댓글 ${comment.authorNickname}에 답글 남기기` : undefined}
             hitSlop={8}
             style={({ pressed }) => [
               styles.commentAvatarTapTarget,
               pressed ? styles.commentTapPressed : null,
             ]}
-            onPress={handlePressComment}
+            onPress={legacy ? handlePressComment : undefined}
           >
-            {avatarSource ? (
-              <FastImage
-                source={avatarSource}
-                style={[
-                  styles.commentAvatar,
-                  { borderColor: theme.colors.border },
-                ]}
-                resizeMode={FastImage.resizeMode.cover}
-              />
-            ) : (
-              <View
-                style={[
-                  styles.commentAvatarFallback,
-                  {
-                    backgroundColor: theme.colors.surface,
-                    borderColor: theme.colors.border,
-                  },
-                ]}
-              >
-                <Feather name="user" size={12} color={theme.colors.textMuted} />
-              </View>
-            )}
+            {protectedThread && currentUserId ? <SubmissionDiscussionAvatar owner={currentUserId}
+              photo={protectedThread.root.avatar} marker="comment" />
+              : <CommunityDiscussionAvatar uri={legacy?.authorAvatarUrl ?? null} />}
           </Pressable>
 
           <View style={styles.commentBodyWrap}>
             <Pressable
-              accessibilityRole="button"
+              accessibilityRole={legacy ? 'button' : undefined}
               accessibilityState={{ selected: isHighlighted }}
-              accessibilityLabel={`댓글 ${comment.authorNickname} 내용에 답글 남기기`}
+              accessibilityLabel={legacy ? `댓글 ${comment.authorNickname} 내용에 답글 남기기` : undefined}
               style={({ pressed }) => [
                 styles.commentTapContent,
                 pressed ? styles.commentTapPressed : null,
               ]}
-              onPress={handlePressComment}
+              onPress={legacy ? handlePressComment : undefined}
             >
-              <View style={styles.commentMetaRow}>
+              <View style={[styles.commentMetaRow, protectedThread && styles.submissionCommentMeta]}>
                 <View style={styles.commentMetaInline}>
                   <AppText
                     preset="caption"
@@ -202,10 +180,10 @@ function CommentThreadItemBase({
                       </AppText>
                     </View>
                   ) : null}
-                  {isBestCommentLikeEligible(
-                    comment.likeCount,
-                    comment.status,
-                    comment.depth,
+                  {legacy && isBestCommentLikeEligible(
+                    legacy.likeCount,
+                    legacy.status,
+                    legacy.depth,
                   ) ? (
                     <View
                       style={[
@@ -274,17 +252,17 @@ function CommentThreadItemBase({
               </View>
             </Pressable>
 
-            <CommentActionRow
-              commentId={comment.id}
-              authorId={comment.authorId}
+            {legacy && onPressComment && onToggleLike && onPressDelete && onPressReport ? <CommentActionRow
+              commentId={legacy.id}
+              authorId={legacy.authorId}
               currentUserId={currentUserId}
-              isLikedByMe={comment.isLikedByMe}
-              likeCount={comment.likeCount}
+              isLikedByMe={legacy.isLikedByMe}
+              likeCount={legacy.likeCount}
               onPressReply={onPressComment}
               onToggleLike={onToggleLike}
               onPressDelete={onPressDelete}
               onPressReport={onPressReport}
-            />
+            /> : null}
           </View>
         </View>
       </View>
@@ -329,10 +307,11 @@ function CommentThreadItemBase({
             />
           ) : null}
           {repliesExpanded
-            ? visibleReplyIds.map(replyId => (
+            ? (protectedThread?.replies.map(reply => reply.id) ?? visibleReplyIds).map((replyId, index) => (
                 <React.Fragment key={replyId}>
                   <ReplyCommentItem
                     replyId={replyId}
+                    protectedReply={protectedThread?.replies[index]}
                     currentUserId={currentUserId}
                     postAuthorId={postAuthorId}
                     authorAccentColor={authorAccentColor}

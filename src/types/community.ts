@@ -259,10 +259,17 @@ export type FetchCommunityPostsParams = {
   limit?: CommunityPageSize;
 };
 
+export type CommunityPollDraft = {
+  requestId: string;
+  question: string;
+  options: string[];
+};
+
 export type CreateCommunityPostParams = {
   title: string;
   content: string;
   category: CommunityPostCategory;
+  poll?: CommunityPollDraft;
   petId?: string | null;
   imagePath?: string | null;
   imagePaths?: string[];

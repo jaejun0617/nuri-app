@@ -16,6 +16,8 @@ const DISCUSSION_BODY_TYPOGRAPHY = {
   ...typography.role.body,
   lineHeight: 25,
 };
+const DISCUSSION_AVATAR_DIAMETER = 32;
+const SUBMISSION_AVATAR_DIAMETER = 36;
 
 export const styles = StyleSheet.create({
   bodyButton: {
@@ -345,19 +347,45 @@ export const styles = StyleSheet.create({
     opacity: 0.76,
   },
   commentAvatar: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+    width: DISCUSSION_AVATAR_DIAMETER,
+    height: DISCUSSION_AVATAR_DIAMETER,
+    borderRadius: DISCUSSION_AVATAR_DIAMETER / 2,
     borderWidth: 1,
     marginTop: 0,
   },
   commentAvatarFallback: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+    width: DISCUSSION_AVATAR_DIAMETER,
+    height: DISCUSSION_AVATAR_DIAMETER,
+    borderRadius: DISCUSSION_AVATAR_DIAMETER / 2,
     borderWidth: 1,
     marginTop: 0,
     alignItems: 'center',
+    justifyContent: 'center',
+  },
+  submissionAvatar: {
+    width: SUBMISSION_AVATAR_DIAMETER,
+    height: SUBMISSION_AVATAR_DIAMETER,
+    borderRadius: SUBMISSION_AVATAR_DIAMETER / 2,
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  submissionAvatarTapTarget: {
+    width: SUBMISSION_AVATAR_DIAMETER,
+    height: SUBMISSION_AVATAR_DIAMETER,
+    marginTop: 0,
+  },
+  submissionAvatarImage: {
+    width: SUBMISSION_AVATAR_DIAMETER,
+    height: SUBMISSION_AVATAR_DIAMETER,
+    backgroundColor: 'transparent',
+  },
+  submissionAuthorMeta: {
+    minHeight: SUBMISSION_AVATAR_DIAMETER,
+    alignContent: 'center',
+  },
+  submissionCommentMeta: {
+    minHeight: SUBMISSION_AVATAR_DIAMETER,
     justifyContent: 'center',
   },
   commentBodyWrap: {
@@ -485,18 +513,9 @@ export const styles = StyleSheet.create({
     backgroundColor: 'transparent',
   },
   replyMarkerTapTarget: {
-    width: 20,
-    height: 20,
+    width: DISCUSSION_AVATAR_DIAMETER,
+    height: DISCUSSION_AVATAR_DIAMETER,
     marginTop: 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  replyAvatar: { width: 20, height: 20, borderRadius: 10, borderWidth: 1 },
-  replyAvatarFallback: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -573,6 +592,23 @@ export const styles = StyleSheet.create({
   moreCommentsText: {
     ...typography.role.helper,
     fontWeight: '700',
+  },
+  writeCommentAction: {
+    minHeight: 56,
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: '#FFFFFF',
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: COMMENT_ROOT_DIVIDER_COLOR,
+    borderBottomWidth: 6,
+    borderBottomColor: '#F5F5F6',
+  },
+  writeCommentLabel: {
+    flexShrink: 1,
+    minWidth: 0,
   },
   commentComposerWrap: {
     borderTopWidth: 1,

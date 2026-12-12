@@ -28,6 +28,8 @@ import ConfirmDialog from '../../components/common/ConfirmDialog';
 import NoticeArtwork from '../../components/common/NoticeArtwork';
 import { spacing } from '../../app/theme/tokens/spacing';
 import AppText from '../../app/ui/AppText';
+import { useEffectiveSeason } from '../../app/providers/SeasonPreferenceProvider';
+import { SEASON_CTA } from '../../app/theme/ctaPalette';
 import { PRODUCT_CTA } from '../../app/theme/tokens/productAccent';
 import type { RootStackParamList } from '../../navigation/RootNavigator';
 import { getBrandedErrorMeta } from '../../services/app/errors';
@@ -40,10 +42,19 @@ import { flushPendingCommunityImageCleanup } from '../../services/supabase/stora
 import { useCommunityAuth } from '../../hooks/useCommunityAuth';
 import { useCommunityStore } from '../../store/communityStore';
 import { showToast } from '../../store/uiStore';
-import type { CommunityPostCategory } from '../../types/community';
+import type { CommunityPollDraft, CommunityPostCategory } from '../../types/community';
+import {
+  decodeAuthorVisibility, privateAuthorVisibility, communitySubmissionEnabled,
+  type AuthorVisibility,
+} from '../../services/community/submissionPolicy';
+import { SubmissionError, submitCommunityPostV1 } from '../../services/community/submission';
+import { decodePollDraft, isCompletePollDraft } from '../../services/community/pollDraft';
+import { createRequestId, isRequestId } from '../../utils/requestId';
 import CommunityCreateForm from './components/CommunityCreateForm';
 import CommunityCreateAttachments from './components/CommunityCreateAttachments';
 import CommunitySubmitProgress from './components/CommunitySubmitProgress';
+import CommunityPollEditor from './components/CommunityPollEditor';
+import CommunityAuthorVisibilityFields from './components/CommunityAuthorVisibilityFields';
 import {
   COMMUNITY_CREATE_PHOTO_LIMIT,
   getCommunityEditorExitDialogCopy,
@@ -58,14 +69,18 @@ type DraftPayload = {
   content: string;
   category: CommunityPostCategory;
   pickedImages: PickedPhotoAsset[];
+  avatar?: PickedPhotoAsset;
+  poll?: CommunityPollDraft;
+  visibility?: AuthorVisibility;
+  protectedRequest?: string;
 };
 
 const DRAFT_KEY = 'nuri.community.draft.v1';
 // A delayed autosave must finish before an exit save, deletion or subsequent visit reads this key.
 let pendingDraftWrite: Promise<void> = Promise.resolve();
-function writeDraft(raw: string | null) {
+function writeDraft(key: string, raw: string | null) {
   const write = pendingDraftWrite.then(() =>
-    raw === null ? AsyncStorage.removeItem(DRAFT_KEY) : AsyncStorage.setItem(DRAFT_KEY, raw),
+    raw === null ? AsyncStorage.removeItem(key) : AsyncStorage.setItem(key, raw),
   );
   pendingDraftWrite = write.catch(() => {});
   return write;
@@ -78,6 +93,14 @@ function isValidCategory(value: unknown): value is CommunityPostCategory {
     value === 'daily' ||
     value === 'free'
   );
+}
+
+function draftPhoto(value: unknown): PickedPhotoAsset | null {
+  if (!value || typeof value !== 'object') return null;
+  const image = value as Record<string, unknown>;
+  if (typeof image.uri !== 'string') return null;
+  return { uri: image.uri, mimeType: typeof image.mimeType === 'string' ? image.mimeType : null,
+    fileName: typeof image.fileName === 'string' ? image.fileName : null };
 }
 
 function parseDraft(raw: string | null): DraftPayload | null {
@@ -98,21 +121,20 @@ function parseDraft(raw: string | null): DraftPayload | null {
       ? [record.pickedImage]
       : [];
     const pickedImages = rawPickedImages
-      .map(item => {
-        if (!item || typeof item !== 'object') return null;
-        const image = item as Record<string, unknown>;
-        if (typeof image.uri !== 'string') return null;
-        return {
-          uri: image.uri,
-          mimeType: typeof image.mimeType === 'string' ? image.mimeType : null,
-          fileName: typeof image.fileName === 'string' ? image.fileName : null,
-        } satisfies PickedPhotoAsset;
-      })
+      .map(draftPhoto)
       .filter((item): item is PickedPhotoAsset => item !== null)
       .slice(0, COMMUNITY_CREATE_PHOTO_LIMIT);
-    if (!title.trim() && !content.trim() && pickedImages.length === 0 && category === 'question')
+    const poll = decodePollDraft(record.poll);
+    const visibility = decodeAuthorVisibility(record.visibility);
+    const avatar = draftPhoto(record.avatar);
+    const protectedRequest = isRequestId(record.protectedRequest) ? record.protectedRequest : null;
+    if (!title.trim() && !content.trim() && pickedImages.length === 0 && category === 'question' && !poll &&
+        !visibility?.publishNickname && !visibility?.publishPhoto && !avatar)
       return null;
-    return { title, content, category, pickedImages };
+    return {
+      title, content, category, pickedImages, ...(poll ? { poll } : {}), ...(avatar ? { avatar } : {}),
+      ...(visibility ? { visibility } : {}), ...(protectedRequest ? { protectedRequest } : {}),
+    };
   } catch {
     return null;
   }
@@ -153,10 +175,18 @@ async function validateRestoredPickedImages(
 }
 
 export default function CommunityCreateScreen() {
+  const auth = useCommunityAuth();
+  return <CommunityCreateContent key={auth.currentUserId ?? 'guest'} {...auth} />;
+}
+
+function CommunityCreateContent({
+  isLoggedIn, currentUserId,
+}: Pick<ReturnType<typeof useCommunityAuth>, 'isLoggedIn' | 'currentUserId'>) {
   const navigation = useNavigation<Nav>();
   const insets = useSafeAreaInsets();
   const theme = useTheme();
   const seasonColors = PRODUCT_CTA;
+  const pollAccent = SEASON_CTA[useEffectiveSeason()].primary;
   const { progress: keyboardProgress } = useReanimatedKeyboardAnimation();
   const toolbarInset = useAnimatedStyle(
     () => ({
@@ -166,6 +196,7 @@ export default function CommunityCreateScreen() {
   const [toolbarHeight, setToolbarHeight] = useState(68);
   const submittingRef = useRef(false);
   const photoPickerOpenRef = useRef(false);
+  const revealNewPoll = useRef(false);
   const scrollViewRef = useRef<KeyboardAwareScrollViewRef | null>(null);
 
   const editorAccent = useMemo(
@@ -176,7 +207,11 @@ export default function CommunityCreateScreen() {
     }),
     [seasonColors],
   );
-  const { isLoggedIn, currentUserId } = useCommunityAuth();
+  const protectedMode = communitySubmissionEnabled;
+  const pollEnabled = protectedMode;
+  const draftKey = protectedMode
+    ? `${DRAFT_KEY}.submission-v1.${currentUserId ?? 'guest'}`
+    : DRAFT_KEY;
   const submitPost = useCommunityStore(s => s.submitPost);
   const editPost = useCommunityStore(s => s.editPost);
 
@@ -184,6 +219,12 @@ export default function CommunityCreateScreen() {
   const [content, setContent] = useState('');
   const [category, setCategory] = useState<CommunityPostCategory>('question');
   const [pickedImages, setPickedImages] = useState<PickedPhotoAsset[]>([]);
+  const [pollDraft, setPollDraft] = useState<CommunityPollDraft | null>(null);
+  const [visibility, setVisibility] = useState(privateAuthorVisibility);
+  const [avatar, setAvatar] = useState<PickedPhotoAsset | null>(null);
+  const protectedId = useRef<string | null>(null);
+  const submissionComplete = useRef(false);
+  const [submissionWarning, setSubmissionWarning] = useState<'retry' | 'conflict' | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [exitConfirmVisible, setExitConfirmVisible] = useState(false);
   const [draftRead, setDraftRead] = useState<'loading' | 'failed' | 'ready'>('loading');
@@ -216,7 +257,7 @@ export default function CommunityCreateScreen() {
       for (let attempt = 0; active && attempt < 2; attempt += 1) {
         let raw: string | null;
         try {
-          raw = await AsyncStorage.getItem(DRAFT_KEY);
+          raw = await AsyncStorage.getItem(draftKey);
         } catch {
           if (active && attempt === 1) setDraftRead('failed');
           continue;
@@ -230,7 +271,7 @@ export default function CommunityCreateScreen() {
     };
     read();
     return () => { active = false; };
-  }, [readAttempt]);
+  }, [draftKey, readAttempt]);
 
   useEffect(() => {
     flushPendingCommunityImageCleanup().catch(() => {});
@@ -238,7 +279,7 @@ export default function CommunityCreateScreen() {
 
   const hasUnsavedChanges = useMemo(
     () =>
-      hasCommunityEditorDraftChanges(
+      pollDraft !== null || (protectedMode && (visibility.publishNickname || visibility.publishPhoto || avatar !== null)) || hasCommunityEditorDraftChanges(
         {
           title,
           content,
@@ -252,18 +293,22 @@ export default function CommunityCreateScreen() {
           hasImage: false,
         },
       ),
-    [category, content, pickedImages, title],
+    [avatar, category, content, pickedImages, pollDraft, protectedMode, title, visibility],
   );
-  const serializedDraft = useMemo(() => hasUnsavedChanges
-    ? JSON.stringify({ title, content, category, pickedImages } satisfies DraftPayload)
-    : null, [category, content, hasUnsavedChanges, pickedImages, title]);
+  const draft = useMemo((): DraftPayload => ({
+    title, content, category, pickedImages, ...(pollDraft ? { poll: pollDraft } : {}),
+    ...(protectedMode ? { visibility, ...(avatar ? { avatar } : {}) } : {}),
+  }), [avatar, category, content, pickedImages, pollDraft, protectedMode, title, visibility]);
+  const serializedDraft = hasUnsavedChanges ? JSON.stringify({
+    ...draft, ...(protectedMode && protectedId.current ? { protectedRequest: protectedId.current } : {}),
+  }) : null;
 
   useEffect(() => {
-    if (!editorReady || lastQueuedDraft.current === serializedDraft) return;
+    if (!editorReady || submissionComplete.current || lastQueuedDraft.current === serializedDraft) return;
     let current = true;
     lastQueuedDraft.current = serializedDraft;
     clearUnconfirmed.current = serializedDraft === null;
-    writeDraft(serializedDraft).then(() => {
+    writeDraft(draftKey, serializedDraft).then(() => {
       if (!current) return;
       clearUnconfirmed.current = false;
       autosaveWarningShown.current = false;
@@ -275,14 +320,14 @@ export default function CommunityCreateScreen() {
       }
     });
     return () => { current = false; };
-  }, [editorReady, serializedDraft]);
+  }, [draftKey, editorReady, serializedDraft]);
 
   const saveAndLeave = async () => {
     if (!editorReady || savingExit.current) return;
     savingExit.current = true;
     setExitSave('saving');
     try {
-      await writeDraft(serializedDraft);
+      await writeDraft(draftKey, serializedDraft);
     } catch {
       if (mounted.current) setExitSave('failed');
       savingExit.current = false;
@@ -395,8 +440,46 @@ export default function CommunityCreateScreen() {
     setPickedImages(prev => prev.filter((_, itemIndex) => itemIndex !== index));
   }, []);
 
+  const handlePickAvatar = useCallback(async () => {
+    if (!protectedMode || !editorReady || submitting || photoPickerOpenRef.current) return;
+    photoPickerOpenRef.current = true;
+    try {
+      const result = await pickPhotoAssets({ selectionLimit: 1, quality: 0.9 });
+      if (result.status === 'success' && result.assets[0]) setAvatar(result.assets[0]);
+    } catch {
+      showToast({ tone: 'error', message: '프로필 사진을 가져오지 못했어요.' });
+    } finally {
+      photoPickerOpenRef.current = false;
+    }
+  }, [editorReady, protectedMode, submitting]);
+
+  const handlePressPoll = useCallback(() => {
+    if (!pollEnabled || !editorReady || submitting) return;
+    if (!pollDraft) {
+      try {
+        const requestId = createRequestId();
+        revealNewPoll.current = true;
+        setPollDraft({ requestId, question: '', options: ['', ''] });
+      } catch {
+        showToast({ tone: 'error', message: '투표를 추가하지 못했어요. 다시 시도해 주세요.' });
+      }
+    } else {
+      scrollViewRef.current?.scrollToEnd({ animated: true });
+    }
+  }, [editorReady, pollDraft, pollEnabled, submitting]);
+
+  const handleInlinePollLayout = useCallback(() => {
+    if (!revealNewPoll.current) return;
+    revealNewPoll.current = false;
+    scrollViewRef.current?.scrollToEnd({ animated: true });
+  }, []);
+
   const handleSubmit = useCallback(async () => {
-    if (!editorReady || savingExit.current || submittingRef.current) return;
+    if (!editorReady || savingExit.current || submittingRef.current || submissionComplete.current) return;
+    if (pollDraft && (!pollEnabled || !isCompletePollDraft(pollDraft))) {
+      showToast({ tone: 'warning', message: '투표 질문과 서로 다른 선택지를 입력해 주세요.' });
+      return;
+    }
     const trimmedTitle = title.trim();
     const trimmed = content.trim();
     if (!currentUserId) {
@@ -422,6 +505,23 @@ export default function CommunityCreateScreen() {
     setSubmitting(true);
     Keyboard.dismiss();
     try {
+      if (protectedMode) {
+        if (visibility.publishPhoto && !avatar) {
+          showToast({ tone: 'warning', message: '공개할 프로필 사진을 선택해 주세요.' });
+          return;
+        }
+        // A lost response must never turn edits or re-entry into a new post.
+        const requestId = protectedId.current ?? createRequestId();
+        protectedId.current = requestId;
+        await writeDraft(draftKey, JSON.stringify({ ...draft, protectedRequest: requestId }));
+        const postId = await submitCommunityPostV1(currentUserId, requestId, {
+          title: trimmedTitle, content: trimmed, category, visibility, poll: pollDraft, avatar, attachments: pickedImages,
+        });
+        submissionComplete.current = true;
+        await writeDraft(draftKey, null).catch(() => {});
+        if (mounted.current) navigation.replace('CommunityDetail', { postId, submissionV1: true });
+        return;
+      }
       await runCommunityCreateSubmitFlow({
         userId: currentUserId,
         title: trimmedTitle,
@@ -443,9 +543,19 @@ export default function CommunityCreateScreen() {
         },
       });
 
-      await writeDraft(null).catch(() => {});
-      navigation.goBack();
+      await writeDraft(draftKey, null).catch(() => {});
+      if (mounted.current) navigation.goBack();
     } catch (error: unknown) {
+      if (protectedMode && error instanceof SubmissionError) {
+        if (error.kind === 'retry' || error.kind === 'conflict') {
+          if (mounted.current) setSubmissionWarning(error.kind);
+          return;
+        }
+        if (error.kind === 'media') {
+          showToast({ tone: 'warning', message: 'JPG, PNG, WebP 사진을 한 장당 5MB, 총 18MB 이하로 선택해 주세요.' });
+          return;
+        }
+      }
       const meta = getCommunityMutationErrorMeta(error, 'post-create');
       showToast({
         tone: 'error',
@@ -457,15 +567,22 @@ export default function CommunityCreateScreen() {
       setSubmitting(false);
     }
   }, [
+    avatar,
     category,
+    draft,
     content,
     currentUserId,
+    draftKey,
     editPost,
     editorReady,
     navigation,
     pickedImages,
+    pollDraft,
+    pollEnabled,
+    protectedMode,
     submitPost,
     title,
+    visibility,
   ]);
 
   const handlePressCommunityPolicy = useCallback(() => {
@@ -473,7 +590,8 @@ export default function CommunityCreateScreen() {
   }, [navigation]);
 
   const disabled =
-    !editorReady || submitting || title.trim().length === 0 || content.trim().length === 0;
+    !editorReady || submitting || title.trim().length === 0 || content.trim().length === 0 ||
+    (pollDraft !== null && !isCompletePollDraft(pollDraft));
   const renderHeaderRight = useCallback(
     () => (
       <Pressable
@@ -536,6 +654,20 @@ export default function CommunityCreateScreen() {
             onChangeTitle={setTitle}
             onChangeContent={setContent}
             onPressPolicy={handlePressCommunityPolicy}
+            protectedSubmission={protectedMode}
+            authorVisibilityFields={protectedMode ? (
+              <CommunityAuthorVisibilityFields value={visibility}
+                disabled={submitting || !editorReady || exitConfirmVisible}
+                avatarUri={avatar?.uri ?? null} onPickAvatar={handlePickAvatar} onRemoveAvatar={() => setAvatar(null)}
+                accent={pollAccent} onChange={(field, value) =>
+                  setVisibility(current => ({ ...current, [field]: value }))} />
+            ) : undefined}
+            inlinePoll={pollEnabled && pollDraft ? (
+              <CommunityPollEditor draft={pollDraft}
+                disabled={submitting || !editorReady || exitConfirmVisible}
+                accent={pollAccent} onChange={setPollDraft} onRemove={() => setPollDraft(null)} />
+            ) : undefined}
+            onInlinePollLayout={handleInlinePollLayout}
           />
         </KeyboardAwareScrollView>
         <KeyboardStickyView>
@@ -552,6 +684,8 @@ export default function CommunityCreateScreen() {
                 submitLoading={submitting || !editorReady || exitConfirmVisible}
                 onPickImage={handlePickImage}
                 onRemoveImage={handleRemoveImage}
+                onPressPoll={pollEnabled ? handlePressPoll : undefined}
+                pollAdded={pollDraft !== null}
                 onImageError={() => {
                   showToast({
                     tone: 'warning',
@@ -567,6 +701,20 @@ export default function CommunityCreateScreen() {
       {submitting ? (
         <CommunitySubmitProgress color={seasonColors.primary} />
       ) : null}
+
+      <ConfirmDialog
+        visible={submissionWarning !== null}
+        illustration={<NoticeArtwork name="retry" />}
+        illustratedActions
+        title="등록 결과를 확인하지 못했어요"
+        message={submissionWarning === 'conflict'
+          ? '처음 등록을 시도한 내용과 달라요. 원래 내용으로 되돌려 다시 시도해 주세요.'
+          : '입력한 내용과 사진은 초안에 남겼어요. 같은 내용으로 다시 시도해 주세요.'}
+        confirmLabel="계속 작성"
+        confirmRole="primary"
+        onConfirm={() => setSubmissionWarning(null)}
+        onCancel={() => setSubmissionWarning(null)}
+      />
 
       <ConfirmDialog
         confirmRole="neutral"
@@ -630,13 +778,19 @@ export default function CommunityCreateScreen() {
           setContent(pendingDraft.content);
           setCategory(pendingDraft.category);
 
-          validateRestoredPickedImages(pendingDraft.pickedImages)
-            .then(restoredImages => {
+          Promise.all([validateRestoredPickedImages(pendingDraft.pickedImages),
+            validateRestoredPickedImages(pendingDraft.avatar ? [pendingDraft.avatar] : [])])
+            .then(([restoredImages, restoredAvatar]) => {
               if (!mounted.current) return;
               setPickedImages(restoredImages);
+              setPollDraft(pendingDraft.poll ?? null);
+              setVisibility(pendingDraft.visibility ?? privateAuthorVisibility);
+              setAvatar(restoredAvatar[0] ?? null);
+              protectedId.current = pendingDraft.protectedRequest ?? null;
               if (
                 pendingDraft.pickedImages.length > 0 &&
-                restoredImages.length !== pendingDraft.pickedImages.length
+                restoredImages.length !== pendingDraft.pickedImages.length ||
+                (pendingDraft.avatar && !restoredAvatar[0])
               ) {
                 setImageRestoreWarningVisible(true);
               }
@@ -665,7 +819,7 @@ export default function CommunityCreateScreen() {
           if (resolvingDraft.current) return;
           resolvingDraft.current = true;
           try {
-            await writeDraft(null);
+            await writeDraft(draftKey, null);
           } catch {
             if (mounted.current) showToast({ tone: 'error', message: '임시저장한 글을 지우지 못했어요.' });
             return;

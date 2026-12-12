@@ -7,6 +7,7 @@ import CommunityCreateForm from '../src/screens/Community/components/CommunityCr
 import CommunityCreateAttachments, {
   getCreateThumbnailSize,
 } from '../src/screens/Community/components/CommunityCreateAttachments';
+import CommunityPhotoAttachmentIcon from '../src/screens/Community/components/CommunityPhotoAttachmentIcon';
 import { createFormStyles } from '../src/screens/Community/components/CommunityCreateForm.styles';
 
 type Props = React.ComponentProps<typeof CommunityCreateForm> &
@@ -125,7 +126,10 @@ describe('Community create presentation', () => {
     );
     TestRenderer.act(() => tree.update(render()));
     expect(
-      tree.root.findAllByType(Image).map(node => node.props.source.uri),
+      tree.root
+        .findAllByType(Image)
+        .filter(node => node.props.accessibilityLabel?.startsWith('첨부 사진 '))
+        .map(node => node.props.source.uri),
     ).toEqual(props.imageUris);
     for (const screenWidth of [360, 384, 430]) {
       const availableWidth = screenWidth - 32 - 48 - 8;
@@ -139,6 +143,11 @@ describe('Community create presentation', () => {
     TestRenderer.act(() => button('사진 3 삭제').props.onPress());
     expect(props.onRemoveImage).toHaveBeenCalledWith(2);
     const photo = button('사진 첨부, 5장, 최대 5장');
+    const icon = photo
+      .findByType(CommunityPhotoAttachmentIcon)
+      .findByType(Image);
+    expect(icon.props.accessible).toBe(false);
+    expect(icon.props.style).toEqual({ width: 28, height: 28 });
     expect(photo.props.disabled).toBe(false);
     TestRenderer.act(() => photo.props.onPress());
     expect(props.onPickImage).toHaveBeenCalledTimes(1);

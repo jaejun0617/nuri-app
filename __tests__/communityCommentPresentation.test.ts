@@ -281,15 +281,15 @@ describe('community comment presentation', () => {
     expect('borderLeftWidth' in replyListStyle).toBe(false);
     expect('borderLeftColor' in replyListStyle).toBe(false);
     expect('borderTopWidth' in replyListStyle).toBe(false);
-    expect(styles.replyAvatar).toMatchObject({
-      width: 20,
-      height: 20,
-      borderRadius: 10,
+    expect(styles.commentAvatar).toMatchObject({
+      width: 32,
+      height: 32,
+      borderRadius: 16,
     });
-    expect(styles.replyAvatarFallback).toMatchObject({
-      width: 20,
-      height: 20,
-      borderRadius: 10,
+    expect(styles.commentAvatarFallback).toMatchObject({
+      width: 32,
+      height: 32,
+      borderRadius: 16,
     });
     expect('replyMarker' in styles).toBe(false);
     expect(replyDividerStyle.height).toBe(COMMENT_REPLY_DIVIDER_WIDTH);
@@ -314,11 +314,10 @@ describe('community comment presentation', () => {
     expect(replyBubbleStyle.paddingVertical).toBe(6);
     expect(replyBubbleStyle.borderWidth).toBe(1);
     expect(replyBubbleStyle.alignSelf).toBe('stretch');
-    expect(styles.commentAvatar.width).toBe(28);
     expect(styles.commentAvatar.marginTop).toBe(0);
     expect(styles.commentAvatarFallback.marginTop).toBe(0);
-    expect(styles.replyMarkerTapTarget.width).toBe(20);
-    expect(styles.replyMarkerTapTarget.height).toBe(20);
+    expect(styles.replyMarkerTapTarget.width).toBe(styles.commentAvatar.width);
+    expect(styles.replyMarkerTapTarget.height).toBe(styles.commentAvatar.height);
     expect(styles.replyMarkerTapTarget.marginTop).toBe(2);
     expect(styles.commentTapPressed.opacity).toBe(0.76);
     expect(commentRowStyle.gap).toBe(replyRowStyle.gap);

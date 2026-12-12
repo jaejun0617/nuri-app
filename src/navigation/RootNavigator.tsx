@@ -251,6 +251,7 @@ export type RootStackParamList = {
   CommunityList: { entrySource?: ScreenEntrySource } | undefined;
   CommunityMyActivity: { entrySource?: 'more' } | undefined;
   CommunityDetail: {
+    submissionV1?: true;
     feedOrigin?: { key: string; cursor: string | null };
     notificationOpen?: NotificationOpenReceipt;
     postId: string;
@@ -260,6 +261,7 @@ export type RootStackParamList = {
     restoredFromRouteSnapshot?: true;
   };
   CommunityComments: {
+    submissionV1?: true;
     notificationOpen?: NotificationOpenReceipt;
     postId: string;
     commentId?: string;

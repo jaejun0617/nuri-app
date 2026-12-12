@@ -11,6 +11,12 @@ import { COMMUNITY_CATEGORY_OPTIONS } from '../communityPostEditor.shared';
 import type CommunityPostEditorForm from './CommunityPostEditorForm';
 import { createFormStyles as styles } from './CommunityCreateForm.styles';
 
+const POLICY_PLACEHOLDER = [
+  '아이와 함께한 소소한 일상부터 다른 보호자에게 묻고 싶은 고민까지, 편하게 나눠주세요.',
+  '누리에는 저마다 다른 경험을 가진 보호자들이 모여 있어요. 의견이 다를 때도 서로를 존중해 주세요. 따뜻한 말 한마디가 누군가에게는 안심하고 이야기를 꺼낼 용기가 됩니다.',
+  '다른 이용자를 비방하거나 욕설·조롱하는 표현을 사용하는 경우, 광고·홍보성 글을 올리거나 같거나 비슷한 내용을 반복해서 게시하는 경우에는 운영정책에 따라 커뮤니티 이용이 제한될 수 있습니다.',
+].join('\n\n');
+
 type Props = Pick<
   React.ComponentProps<typeof CommunityPostEditorForm>,
   | 'category'
@@ -22,7 +28,12 @@ type Props = Pick<
   | 'onChangeTitle'
   | 'onChangeContent'
   | 'onPressPolicy'
->;
+> & {
+  authorVisibilityFields?: React.ReactNode;
+  inlinePoll?: React.ReactNode;
+  onInlinePollLayout?: () => void;
+  protectedSubmission?: boolean;
+};
 
 // Create owns this presentation; the established edit form and its focus
 // geometry remain unchanged. Drafts and all writes still belong to the screen.
@@ -36,11 +47,17 @@ function CommunityCreateForm({
   onChangeTitle,
   onChangeContent,
   onPressPolicy,
+  authorVisibilityFields,
+  inlinePoll,
+  onInlinePollLayout,
+  protectedSubmission = false,
 }: Props) {
   const petName = usePetDisplayName();
   const theme = useTheme();
   const [policyExpanded, setPolicyExpanded] = useState(false);
+  const [placeholderHeight, setPlaceholderHeight] = useState(0);
   const bodyRef = useRef<React.ElementRef<typeof TextInput>>(null);
+  const updatedComposer = protectedSubmission;
 
   return (
     <>
@@ -87,7 +104,8 @@ function CommunityCreateForm({
         })}
       </View>
 
-      <View style={[styles.policy, { backgroundColor: theme.colors.surface }]}>
+      {authorVisibilityFields}
+      {!updatedComposer && <View style={[styles.policy, { backgroundColor: theme.colors.surface }]}>
         <TouchableOpacity
           testID="community-create-policy-toggle"
           accessibilityRole="button"
@@ -139,7 +157,7 @@ function CommunityCreateForm({
             </TouchableOpacity>
           </View>
         ) : null}
-      </View>
+      </View>}
 
       <View
         testID="community-composer-title-section"
@@ -173,15 +191,34 @@ function CommunityCreateForm({
           value={content}
           editable={!submitLoading}
           onChangeText={onChangeContent}
-          placeholder={formatPetCopy("우리 아이의 일상과 이야기를 나눠 주세요.", petName)}
+          placeholder={updatedComposer ? undefined :
+            formatPetCopy("우리 아이의 일상과 이야기를 나눠 주세요.", petName)}
+          accessibilityHint={updatedComposer && !content ? POLICY_PLACEHOLDER : undefined}
           placeholderTextColor={theme.colors.textMuted}
-          style={[styles.bodyInput, { color: theme.colors.textPrimary }]}
+          style={[
+            styles.bodyInput, { color: theme.colors.textPrimary },
+            Boolean(inlinePoll && content) && styles.bodyInputWithPoll,
+            (!inlinePoll || !content) && placeholderHeight > styles.bodyInput.minHeight &&
+              { minHeight: placeholderHeight },
+          ]}
           maxLength={5000}
           textAlignVertical="top"
         />
+        {updatedComposer && !content && (
+          <View pointerEvents="none" accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants" style={styles.bodyPlaceholder}>
+            <AppText testID="community-create-body-placeholder" keepBaseFontSize
+              color={theme.colors.textMuted} style={styles.bodyPlaceholderText}
+              onLayout={event => setPlaceholderHeight(Math.ceil(event.nativeEvent.layout.height) + 8)}>
+              {POLICY_PLACEHOLDER}
+            </AppText>
+          </View>
+        )}
+        {inlinePoll ? <View style={styles.inlinePoll} onLayout={onInlinePollLayout}>{inlinePoll}</View> : null}
         <AppText
           preset="caption"
           style={[styles.counter, { color: theme.colors.textMuted }]}
+          testID="community-composer-body-count"
         >
           {content.length} / 5000
         </AppText>
